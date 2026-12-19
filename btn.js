@@ -1,5 +1,5 @@
 /* Stylati — «قسّطها مع ديمة» button on the Zid product page (owner, 19 Dec 2026).
- * Loaded on stylati.com through one Google Tag Manager tag: <script src="https://mbarakat86.github.io/stylati-pay/btn.js"></script>
+ * Loaded on stylati.com through one Google Tag Manager tag: <script src="https://pay.stylati.com/btn.js"></script>
  * Shows to everyone only when SHOW_ALL is true. Until then only a browser that opened a product page with ?stlpay=1 sees it
  * (?stlpay=0 hides it again). The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
