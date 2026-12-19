@@ -6,7 +6,7 @@
   var OFF = true;   // owner, 19 Dec 2026: hidden from everyone, testers too, until the Tap live IP whitelist is done
   if (OFF) return;
   var SHOW_ALL = false;
-  var PAY_URL = 'https://mbarakat86.github.io/stylati-pay/';
+  var PAY_URL = 'https://pay.stylati.com/';
   var MIN_KWD = 10;   // Deema's lowest amount
   var BRAND = '#a0422d';   // the store theme's main colour (its «اضف للسلة» button)
   var PRE_RE = /pre[\s-]?order|طلب مسبق/i;
