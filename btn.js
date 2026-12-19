@@ -3,6 +3,8 @@
  * Shows to everyone only when SHOW_ALL is true. Until then only a browser that opened a product page with ?stlpay=1 sees it
  * (?stlpay=0 hides it again). The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
+  var OFF = true;   // owner, 19 Dec 2026: hidden from everyone, testers too, until the Tap live IP whitelist is done
+  if (OFF) return;
   var SHOW_ALL = false;
   var PAY_URL = 'https://mbarakat86.github.io/stylati-pay/';
   var MIN_KWD = 10;   // Deema's lowest amount
