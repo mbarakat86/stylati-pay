@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>الدفع بالتقسيط | ستايلاتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">STYLATI</div>
+    <div class="sub">قسّط طلبك مع ديما، أو ادفع كي نت أو بطاقة</div>
+    <div id="mode"></div>
+  </header>
+
+  <section class="card" id="cart"><div class="state"><div class="spin"></div></div></section>
+
+  <form class="card" id="form" hidden novalidate>
+    <h2>بياناتك</h2>
+    <div class="two">
+      <div><label for="first">الاسم الأول</label><input id="first" autocomplete="given-name" required></div>
+      <div><label for="last">اسم العائلة</label><input id="last" autocomplete="family-name" required></div>
+    </div>
+    <label for="phone">رقم الجوال</label>
+    <input id="phone" inputmode="tel" autocomplete="tel-national" placeholder="5xxxxxxx" dir="ltr" required>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" inputmode="email" autocomplete="email" dir="ltr" required>
+
+    <h2 style="margin-top:18px">الاستلام</h2>
+    <div class="choice">
+      <label><input type="radio" name="ship" value="delivery" checked> توصيل (2 د.ك)</label>
+      <label><input type="radio" name="ship" value="pickup"> استلام من ستايلاتي</label>
+    </div>
+    <div id="addr">
+      <label for="area">المنطقة</label><input id="area" autocomplete="address-level2">
+      <div class="two">
+        <div><label for="block">القطعة</label><input id="block" inputmode="numeric"></div>
+        <div><label for="street">الشارع</label><input id="street"></div>
+      </div>
+      <label for="house">المنزل / المبنى</label><input id="house">
+      <label for="notes">ملاحظات للمندوب (اختياري)</label><input id="notes">
+    </div>
+
+    <div style="margin-top:18px"><button class="btn" id="pay" type="submit" disabled>متابعة للدفع</button></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="note">ستنتقل لصفحة الدفع الآمنة من تاب: اختر ديما للتقسيط أو أي طريقة أخرى، ثم ترجع هنا لتأكيد طلبك.</div>
+  </form>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var items = (new URLSearchParams(location.search).get('items') || '').split(',').map(function (p) {
+    var a = p.split(':'); return { id: (a[0] || '').trim(), qty: Number(a[1] || 1) };
+  }).filter(function (x) { return x.id; });
+  var quote = null;
+
+  function ship() { return document.querySelector('input[name=ship]:checked').value; }
+  function msg(t, k) { var m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (k || ''); }
+
+  function renderCart(q) {
+    var h = '<h2>طلبك</h2>' + q.lines.map(function (l) {
+      return '<div class="line">' + (l.img ? '<img src="' + bnpl.esc(l.img) + '" alt="">' : '') +
+        '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + '</span></div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
+    }).join('') +
+      '<div class="row"><span>المجموع</span><span>' + bnpl.kwd(q.subtotal) + '</span></div>' +
+      '<div class="row"><span>التوصيل</span><span>' + bnpl.kwd(q.shipFee) + '</span></div>' +
+      '<div class="row total"><span>الإجمالي</span><span>' + bnpl.kwd(q.amount) + '</span></div>' +
+      (q.why ? '<div class="msg warn">' + bnpl.esc(q.why) + '</div>' : '') +
+      (q.note ? '<div class="msg warn">' + bnpl.esc(q.note) + '</div>' : '');
+    $('cart').innerHTML = h;
+    $('pay').disabled = !!q.why;
+    $('mode').innerHTML = q.mode === 'sandbox' ? '<span class="badge">بيئة تجريبية</span>' : '';
+  }
+
+  function load() {
+    if (!items.length) { $('cart').innerHTML = '<div class="state"><div class="big">السلة فارغة</div><a href="https://stylati.com">ارجع للمتجر</a></div>'; return; }
+    $('pay').disabled = true;
+    bnpl.post({ action: 'quote', items: items, shipping: ship() }).then(function (q) {
+      if (!q.ok) { $('cart').innerHTML = '<div class="state"><div class="big">' + bnpl.esc(q.error) + '</div><a href="https://stylati.com">ارجع للمتجر</a></div>'; $('form').hidden = true; return; }
+      quote = q; renderCart(q); $('form').hidden = false;
+    }).catch(function () { $('cart').innerHTML = '<div class="state"><div class="big">تعذر الاتصال، حدّث الصفحة.</div></div>'; });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=ship]'), function (r) {
+    r.addEventListener('change', function () { $('addr').hidden = ship() === 'pickup'; load(); });
+  });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!quote || quote.why) return;
+    var c = {}; ['first', 'last', 'phone', 'email', 'area', 'block', 'street', 'house', 'notes'].forEach(function (k) { c[k] = $(k).value; });
+    $('pay').disabled = true; $('pay').textContent = 'جاري فتح صفحة الدفع…'; msg('');
+    bnpl.post({ action: 'start', items: items, shipping: ship(), customer: c }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      try { sessionStorage.setItem('bnpl_ref', r.ref); } catch (x) { /* storage may be off */ }
+      location.href = r.url;
+    }).catch(function (x) {
+      $('pay').disabled = false; $('pay').textContent = 'متابعة للدفع';
+      msg(x.message && !/fetch/i.test(x.message) ? x.message : 'تعذر الاتصال، حاول مرة ثانية.', 'err');
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

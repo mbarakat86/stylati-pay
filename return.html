@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تأكيد الطلب | ستايلاتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand">STYLATI</div></header>
+  <section class="card"><div class="state" id="st"><div class="spin"></div><div class="big">جاري تأكيد الدفع</div><div class="sub">لا تغلق الصفحة، نتأكد من الدفع مباشرة.</div></div></section>
+</div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var ref = new URLSearchParams(location.search).get('ref') || '';
+  try { if (!ref) ref = sessionStorage.getItem('bnpl_ref') || ''; } catch (x) { /* storage may be off */ }
+  var box = document.getElementById('st'), tries = 0;
+  function show(title, text, link) {
+    box.innerHTML = '<div class="big">' + title + '</div><div class="sub">' + text + '</div>' +
+      (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://stylati.com/cart">' + link + '</a></div>' : '');
+  }
+  function check() {
+    tries++;
+    bnpl.get({ action: 'status', ref: ref }).then(function (r) {
+      if (r.state === 'done') return show('تم طلبك ✓', 'رقم الطلب: ' + bnpl.esc(r.order) + '<br>شكراً لتسوقك من ستايلاتي.', '');
+      if (r.state === 'failed') return show('لم تكتمل عملية الدفع', 'لم يُخصم منك أي مبلغ. سلتك محفوظة، تقدر تحاول مرة ثانية.', 'ارجع لسلتك');
+      if (r.state === 'review') return show('طلبك قيد المراجعة', 'وصلنا الدفع وسنتواصل معك قريباً لتأكيد طلبك.', '');
+      if (r.state === 'unknown') return show('الطلب غير موجود', 'تأكد من الرابط أو تواصل معنا.', 'ارجع للمتجر');
+      if (tries < 20) return setTimeout(check, 3000);
+      show('طلبك قيد التأكيد', 'لم يصلنا تأكيد الدفع بعد. سنرسل لك رسالة خلال دقائق.', '');
+    }).catch(function () { if (tries < 20) setTimeout(check, 3000); else show('تعذر الاتصال', 'سنرسل لك تأكيد الطلب برسالة.', ''); });
+  }
+  if (!ref) show('الطلب غير موجود', 'تأكد من الرابط أو تواصل معنا.', 'ارجع للمتجر'); else check();
+})();
+</script>
+</body>
+</html>
