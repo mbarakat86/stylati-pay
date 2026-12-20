@@ -177,7 +177,9 @@
       lastSig = sig;
       var old = document.querySelector('.stlpay'); if (old) old.parentNode.removeChild(old);
       if (!list.length || list.length > MAX_LINES) return;
-      if (String(cart.currency && (cart.currency.cart_currency || cart.currency.code) || window.cart_currency_code || 'KWD').toUpperCase().indexOf('KWD') < 0) return;
+      var cur = cart.currency && cart.currency.cart_currency;   // Zid: {cart_currency: {code: 'KWD', …}}
+      cur = (cur && typeof cur === 'object' ? cur.code : cur) || window.cart_currency_code || 'KWD';
+      if (String(cur).toUpperCase() !== 'KWD') return;   // Kuwait only
       var total = 0, items = [];
       for (var i = 0; i < list.length; i++) {
         var x = list[i], qty = Number(x.quantity) || 0;
