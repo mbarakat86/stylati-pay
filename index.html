@@ -32,7 +32,7 @@
 
     <h2 style="margin-top:18px">الاستلام</h2>
     <div class="choice">
-      <label><input type="radio" name="ship" value="delivery" checked> توصيل (2 د.ك)</label>
+      <label><input type="radio" name="ship" value="delivery" checked> <span id="shipLbl">توصيل (2 د.ك)</span></label>
       <label><input type="radio" name="ship" value="pickup"> استلام من ستايلاتي</label>
     </div>
     <div id="addr">
@@ -74,11 +74,12 @@
         '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + (l.pre ? ' · طلب مسبق' : '') + '</span></div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
     }).join('') +
       '<div class="row"><span>المجموع</span><span>' + bnpl.kwd(q.subtotal) + '</span></div>' +
-      '<div class="row"><span>التوصيل</span><span>' + bnpl.kwd(q.shipFee) + '</span></div>' +
+      '<div class="row"><span>التوصيل</span><span>' + (q.freeShip && ship() === 'delivery' ? 'مجاني' : bnpl.kwd(q.shipFee)) + '</span></div>' +
       '<div class="row total"><span>الإجمالي</span><span>' + bnpl.kwd(q.amount) + '</span></div>' +
       (q.why ? '<div class="msg warn">' + bnpl.esc(q.why) + '</div>' : '') +
       (q.note && provider === 'tap' ? '<div class="msg warn">' + bnpl.esc(q.note) + '</div>' : '');
     $('cart').innerHTML = h;
+    $('shipLbl').textContent = q.freeShip ? 'توصيل (مجاني)' : 'توصيل (2 د.ك)';   // the store's free delivery from 100 KWD
     $('pay').disabled = !!q.why;
     $('mode').innerHTML = q.mode === 'sandbox' ? '<span class="badge">بيئة تجريبية</span>' : '';
   }
