@@ -22,6 +22,7 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px
 input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 input:focus, textarea:focus { outline: 2px solid var(--ink); outline-offset: 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cpn { display: flex; gap: 8px; } .cpn input { flex: 1; } .cpn .btn { width: auto; min-height: 46px; padding: 0 18px; font-size: 15px; }
 .choice { display: flex; gap: 10px; }
 .choice label { flex: 1; margin: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 14px; cursor: pointer; }
 .choice input { width: auto; min-height: 0; }

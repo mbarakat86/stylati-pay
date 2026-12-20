@@ -190,11 +190,15 @@
       if (!(total >= MIN_KWD)) return;
       var anchor = document.querySelector('a[href*="/checkout/"]');
       if (!anchor) return;
-      var discounted = !!cart.coupon || (cart.totals || []).some(function (t) { return /coupon|discount/i.test(t.code || '') && Number(t.value); });
+      // a Zid coupon goes with the customer to the pay page; the server checks it with Zid again (owner, 20 Dec 2026)
+      var code = cart.coupon ? String(cart.coupon.code || cart.coupon || '') : '';
+      var off = 0;
+      (cart.totals || []).forEach(function (t) { if (/coupon|discount/i.test(t.code || '')) off += Math.abs(Number(t.value) || 0); });
       css();
-      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : ''); };
+      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') +
+        (code && /^[\w\u0600-\u06FF-]{2,40}$/.test(code) ? '&coupon=' + encodeURIComponent(code) : '') + (p2 ? '&p=' + p2 : ''); };
       var row = anchor.parentElement;
-      row.parentNode.insertBefore(box(total, go, discounted ? 'الكوبون والخصومات ما تشمل الدفع بتالي.' : ''), row.nextSibling);
+      row.parentNode.insertBefore(box(Math.max(0, total - off), go, ''), row.nextSibling);
     }).catch(function () {});
   }
 
