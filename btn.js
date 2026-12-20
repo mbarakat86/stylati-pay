@@ -2,7 +2,7 @@
  * Loaded on stylati.com through one Google Tag Manager tag: <script src="https://pay.stylati.com/btn.js"></script>
  * (GTM fires it on /products/… and /cart). Each button can be switched off alone (ON below).
  * - Product page: under «اضف للسلة». A tap first asks «add another piece?»: yes = the theme's own «اضف للسلة», no = pay now.
- * - Cart page: under «إتمام عملية الشراء», for every piece in the cart.
+ * - Cart page: right under the cart's pieces (owner, 20 Dec 2026); under «إتمام عملية الشراء» if that list is not found.
  * - Back from a paid order (/cart?stlpaid=<ids>): the paid pieces are taken out of the Zid cart, so they are not bought twice.
  * Taly: its blue widget and badge (taly-ar.svg, Taly's marketing kit), its approved words «قسّمها على 4 دفعات» — Taly's
  * brand rules forbid «أقساط / تقسيط» (owner chose the blue design, 20 Dec 2026). Pre-order pieces too (owner, 20 Dec 2026).
@@ -197,7 +197,7 @@
       css();
       var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') +
         (code && /^[\w\u0600-\u06FF-]{2,40}$/.test(code) ? '&coupon=' + encodeURIComponent(code) : '') + (p2 ? '&p=' + p2 : ''); };
-      var row = anchor.parentElement;
+      var row = document.querySelector('.section-cart-products .products-cart') || anchor.parentElement;
       // the amount shown is before the coupon: the pay page applies it only after the server checked it with Zid
       row.parentNode.insertBefore(box(total, go, off > 0 ? 'كود الخصم يتأكد بصفحة الدفع.' : ''), row.nextSibling);
     }).catch(function () {});
