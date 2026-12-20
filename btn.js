@@ -21,7 +21,8 @@
   var PRE_RE = /pre[\s-]?order|طلب مسبق/i;
   var TALY_BADGE = 'https://pay.stylati.com/taly-ar.svg';
 
-  var path = location.pathname, onProduct = /^\/products\//.test(path), onCart = /^\/cart/.test(path);
+  // Zid can put the language and country before the path (/ar-kw/products/…, /en-kw/cart): guests and visitors who chose a country
+  var path = location.pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, ''), onProduct = /^\/products\//.test(path), onCart = /^\/cart/.test(path);
   if (!onProduct && !onCart) return;
 
   try {
