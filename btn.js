@@ -198,7 +198,8 @@
       var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') +
         (code && /^[\w\u0600-\u06FF-]{2,40}$/.test(code) ? '&coupon=' + encodeURIComponent(code) : '') + (p2 ? '&p=' + p2 : ''); };
       var row = anchor.parentElement;
-      row.parentNode.insertBefore(box(Math.max(0, total - off), go, ''), row.nextSibling);
+      // the amount shown is before the coupon: the pay page applies it only after the server checked it with Zid
+      row.parentNode.insertBefore(box(total, go, off > 0 ? 'كود الخصم يتأكد بصفحة الدفع.' : ''), row.nextSibling);
     }).catch(function () {});
   }
 
