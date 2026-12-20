@@ -17,7 +17,8 @@
 <script src="config.js"></script>
 <script>
 (function () {
-  var ref = new URLSearchParams(location.search).get('ref') || '';
+  // Taly may add its own «?status=…» after our «?ref=…», so the ref is taken by its shape, not by the parameter alone.
+  var ref = (location.search.match(/STL-\d{6}-[0-9A-F]{6}/) || [''])[0];
   try { if (!ref) ref = sessionStorage.getItem('bnpl_ref') || ''; } catch (x) { /* storage may be off */ }
   var box = document.getElementById('st'), tries = 0;
   function show(title, text, link) {
