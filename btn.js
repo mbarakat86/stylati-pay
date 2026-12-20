@@ -9,7 +9,7 @@
   // Deema waits for Tap's live IP whitelist (19 Dec 2026). Taly goes straight to its live API (owner, 20 Dec 2026).
   var ON = { deema: false, taly: true };
   if (!ON.deema && !ON.taly) return;
-  var SHOW_ALL = false;
+  var SHOW_ALL = true;   // owner, 20 Dec 2026: Taly for every customer (Deema stays off in ON until Tap's IP whitelist)
   var PAY_URL = 'https://pay.stylati.com/';
   var MIN_KWD = 10;   // Deema's lowest amount
   var BRAND = '#a0422d';   // the store theme's main colour (its «اضف للسلة» button)
