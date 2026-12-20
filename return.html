@@ -21,14 +21,16 @@
   var ref = (location.search.match(/STL-\d{6}-[0-9A-F]{6}/) || [''])[0];
   try { if (!ref) ref = sessionStorage.getItem('bnpl_ref') || ''; } catch (x) { /* storage may be off */ }
   var box = document.getElementById('st'), tries = 0;
-  function show(title, text, link) {
+  function show(title, text, link, href) {
     box.innerHTML = '<div class="big">' + title + '</div><div class="sub">' + text + '</div>' +
-      (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://stylati.com/cart">' + link + '</a></div>' : '');
+      (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + (href || 'https://stylati.com/cart') + '">' + link + '</a></div>' : '');
   }
   function check() {
     tries++;
     bnpl.get({ action: 'status', ref: ref }).then(function (r) {
-      if (r.state === 'done') return show('تم طلبك ✓', 'رقم الطلب: ' + bnpl.esc(r.order) + '<br>شكراً لتسوقك من ستايلاتي.', '');
+      // «back to the store» takes the paid pieces out of the customer's Zid cart (btn.js on /cart?stlpaid=…)
+      if (r.state === 'done') return show('تم طلبك ✓', 'رقم الطلب: ' + bnpl.esc(r.order) + '<br>شكراً لتسوقك من ستايلاتي.', 'ارجع للمتجر',
+        'https://stylati.com/cart?stlpaid=' + encodeURIComponent(r.items || ''));
       if (r.state === 'failed') return show('لم تكتمل عملية الدفع', 'لم يُخصم منك أي مبلغ. سلتك محفوظة، تقدر تحاول مرة ثانية.', 'ارجع لسلتك');
       if (r.state === 'review') return show('طلبك قيد المراجعة', 'وصلنا الدفع وسنتواصل معك قريباً لتأكيد طلبك.', '');
       if (r.state === 'unknown') return show('الطلب غير موجود', 'تأكد من الرابط أو تواصل معنا.', 'ارجع للمتجر');

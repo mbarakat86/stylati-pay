@@ -1,10 +1,13 @@
-/* Stylati — «قسّطها مع ديمة» and «قسّطها مع تالي» buttons on the Zid product page (owner, 19 + 20 Dec 2026).
- * Under «اضف للسلة», one per row. Each one can be switched off alone (ON below).
- * Taly: its official white product-page widget, its own badge (taly-ar.svg from Taly's marketing kit) and its approved
- * words «قسّمها على 4 دفعات» — Taly's brand rules forbid «أقساط / تقسيط» (owner chose this design, 20 Dec 2026).
+/* Stylati — «قسّمها على 4 دفعات» with Taly (and «قسّطها مع ديمة») on the Zid store (owner, 19 + 20 Dec 2026).
  * Loaded on stylati.com through one Google Tag Manager tag: <script src="https://pay.stylati.com/btn.js"></script>
- * Shows to everyone only when SHOW_ALL is true. Until then only a browser that opened a product page with ?stlpay=1 sees it
- * (?stlpay=0 hides it again). The pay page and the server check price, stock and amount again: this button decides nothing. */
+ * (GTM fires it on /products/… and /cart). Each button can be switched off alone (ON below).
+ * - Product page: under «اضف للسلة». A tap first asks «add another piece?»: yes = the theme's own «اضف للسلة», no = pay now.
+ * - Cart page: under «إتمام عملية الشراء», for every piece in the cart.
+ * - Back from a paid order (/cart?stlpaid=<ids>): the paid pieces are taken out of the Zid cart, so they are not bought twice.
+ * Taly: its blue widget and badge (taly-ar.svg, Taly's marketing kit), its approved words «قسّمها على 4 دفعات» — Taly's
+ * brand rules forbid «أقساط / تقسيط» (owner chose the blue design, 20 Dec 2026). Pre-order pieces too (owner, 20 Dec 2026).
+ * Shows to everyone when SHOW_ALL is true; otherwise only a browser that opened the store once with ?stlpay=1 (?stlpay=0 undoes it).
+ * The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
   // Deema waits for Tap's live IP whitelist (19 Dec 2026). Taly goes straight to its live API (owner, 20 Dec 2026).
   var ON = { deema: false, taly: true };
@@ -12,9 +15,14 @@
   var SHOW_ALL = true;   // owner, 20 Dec 2026: Taly for every customer (Deema stays off in ON until Tap's IP whitelist)
   var PAY_URL = 'https://pay.stylati.com/';
   var MIN_KWD = 10;   // Deema's lowest amount
+  var MAX_LINES = 10, MAX_QTY = 5;   // what the pay server accepts
   var BRAND = '#a0422d';   // the store theme's main colour (its «اضف للسلة» button)
+  var TALY_BLUE = '#0E6FF7', TALY_BLACK = '#131D2B';   // Taly's brand kit
   var PRE_RE = /pre[\s-]?order|طلب مسبق/i;
   var TALY_BADGE = 'https://pay.stylati.com/taly-ar.svg';
+
+  var path = location.pathname, onProduct = /^\/products\//.test(path), onCart = /^\/cart/.test(path);
+  if (!onProduct && !onCart) return;
 
   try {
     var q = new URLSearchParams(location.search).get('stlpay');
@@ -25,17 +33,12 @@
   try { tester = localStorage.getItem('stlpay') === '1'; } catch (e) {}
   if (!SHOW_ALL && !tester) return;
 
-  function ok(p) {
-    if (!p || !p.id) return false;
-    var name = (p.name && (p.name.ar || p.name.en || p.name)) || document.title;
-    if (PRE_RE.test(String(name)) || PRE_RE.test(document.title)) return false;   // pre-order: not this way
-    if (p.is_infinite) return false;
-    if (p.quantity === 0) return false;
-    if (String(p.currency || 'KWD').toUpperCase() !== 'KWD') return false;   // Kuwait only
-    return unitPrice(p) >= MIN_KWD;
+  function kwd(n) { return (Math.round(n / 4 * 1000) / 1000).toFixed(3); }
+  function uuid(id) {   // the cart gives product ids without dashes; Zid's API uses the dashed form
+    id = String(id || '').replace(/[^0-9a-fA-F-]/g, '');
+    return /^[0-9a-fA-F]{32}$/.test(id) ? id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : id;
   }
-
-  function unitPrice(p) { return Number(p.sale_price) > 0 ? Number(p.sale_price) : Number(p.price); }
+  function flat(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
 
   function css() {
     if (document.getElementById('stlpay-css')) return;
@@ -48,62 +51,170 @@
       '.stlpay .d:hover{background:' + BRAND + ';color:#fff}' +
       '.stlpay .d b{font-size:16px;font-weight:700}' +
       '.stlpay .d span{font-size:12px;opacity:.75}' +
-      // Taly's own colours (brand kit): black #131D2B, sky blue #0E6FF7
       '.stlpay .t{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:rtl;text-decoration:none;' +
-      'background:#fff;color:#131D2B;border:1px solid #E6E8EE;border-radius:12px;box-shadow:0 2px 10px rgba(19,29,43,.08)}' +
-      '.stlpay .t:hover{border-color:#0E6FF7}' +
+      'background:' + TALY_BLUE + ';color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(14,111,247,.28)}' +
+      '.stlpay .t:hover{filter:brightness(1.06)}' +
       '.stlpay .t img{height:28px;width:auto;flex:0 0 auto}' +
       '.stlpay .t div{flex:1;min-width:0;line-height:1.45;text-align:right}' +
       '.stlpay .t b{display:block;font-size:14px;font-weight:700}' +
-      '.stlpay .t span{display:block;font-size:11px;color:#6B7280}' +
-      '.stlpay .t i{font-style:normal;font-size:22px;color:#0E6FF7;flex:0 0 auto}';
+      '.stlpay .t span{display:block;font-size:11px;color:rgba(255,255,255,.88)}' +
+      '.stlpay .t i{font-style:normal;font-size:22px;flex:0 0 auto}' +
+      '.stlpay .n{font-size:12px;color:#6B7280;text-align:right;direction:rtl;margin-top:-4px}' +
+      '.stlpop{position:fixed;inset:0;z-index:2147483000;background:rgba(19,29,43,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl}' +
+      '.stlpop>div{background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:22px 18px 18px;box-sizing:border-box;text-align:right;position:relative}' +
+      '@media(min-width:600px){.stlpop{align-items:center}.stlpop>div{border-radius:16px}}' +
+      '.stlpop img{height:26px;display:block;margin:0 0 12px}' +
+      '.stlpop h3{margin:0 0 6px;font-size:18px;color:' + TALY_BLACK + '}' +
+      '.stlpop p{margin:0 0 16px;font-size:13px;color:#6B7280;line-height:1.6}' +
+      '.stlpop button{display:block;width:100%;min-height:48px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;font-family:inherit}' +
+      '.stlpop .y{background:' + TALY_BLUE + ';color:#fff;border:0}' +
+      '.stlpop .no{background:#fff;color:' + TALY_BLACK + ';border:1.5px solid #D5D9E0}' +
+      '.stlpop .x{position:absolute;top:8px;left:8px;width:44px;height:44px;margin:0;border:0;background:none;font-size:24px;color:#9CA3AF}';
     document.head.appendChild(s);
   }
 
-  function link(p2) {
+  // [{p:'taly'|'', html, cls}] for the switched-on providers; amount = what is split
+  function buttons(amount) {
+    var out = [];
+    if (ON.taly) out.push({ p: 'taly', cls: 't', html: '<img src="' + TALY_BADGE + '" alt="تالي"><div><b>قسّمها على 4 دفعات ' + kwd(amount) + ' د.ك</b>' +
+      '<span>0% فوائد، 100% مطابقة مع أحكام الشريعة</span></div><i>‹</i>' });
+    if (ON.deema) out.push({ p: '', cls: 'd', html: '<b>قسّطها مع ديمة</b><span>أو ادفع بكي نت والبطاقات</span>' });
+    return out;
+  }
+
+  function box(amount, go, note) {
+    var d = document.createElement('div');
+    d.className = 'stlpay';
+    buttons(amount).forEach(function (b) {
+      var a = document.createElement('a');
+      a.href = '#'; a.rel = 'nofollow'; a.className = b.cls; a.innerHTML = b.html;
+      a.addEventListener('click', function (e) { e.preventDefault(); go(b.p); });
+      d.appendChild(a);
+    });
+    if (note) { var n = document.createElement('div'); n.className = 'n'; n.textContent = note; d.appendChild(n); }
+    return d;
+  }
+
+  /* ---------- product page ---------- */
+  function unitPrice(p) { return Number(p.sale_price) > 0 ? Number(p.sale_price) : Number(p.price); }
+
+  function productOk(p) {
+    if (!p || !p.id) return false;
+    var name = String((p.name && (p.name.ar || p.name.en || p.name)) || document.title);
+    var pre = PRE_RE.test(name) || PRE_RE.test(document.title) || !!p.is_infinite;
+    if (!pre && p.quantity === 0) return false;   // sold out (a pre-order piece is ordered from the supplier)
+    if (String(p.currency || 'KWD').toUpperCase() !== 'KWD') return false;   // Kuwait only
+    return unitPrice(p) >= MIN_KWD;
+  }
+
+  function productLink(p2) {
     var p = window.productObj || {};
     var el = document.getElementById('product-id');   // the theme keeps the chosen size/colour here
     var id = (el && el.value) || p.id;
     var qe = document.getElementById('product-quantity');   // the theme's «الكمية»
-    var qty = Math.min(5, Math.max(1, parseInt(qe && qe.value, 10) || 1));
+    var qty = Math.min(MAX_QTY, Math.max(1, parseInt(qe && qe.value, 10) || 1));
     return PAY_URL + '?items=' + encodeURIComponent(id) + ':' + qty + (p2 ? '&p=' + p2 : '');
   }
 
-  function box() {
-    var d = document.createElement('div');
-    d.className = 'stlpay';
-    function add(cls, html, p2) {
-      var a = document.createElement('a');
-      a.href = '#'; a.rel = 'nofollow'; a.className = cls; a.innerHTML = html;
-      a.addEventListener('click', function (e) { e.preventDefault(); location.href = link(p2); });
-      d.appendChild(a);
-    }
-    if (ON.taly) {
-      var each = (Math.round(unitPrice(window.productObj || {}) / 4 * 1000) / 1000).toFixed(3);
-      add('t', '<img src="' + TALY_BADGE + '" alt="تالي"><div><b>قسّمها على 4 دفعات ' + each + ' د.ك</b>' +
-        '<span>0% فوائد، 100% مطابقة مع أحكام الشريعة</span></div><i>‹</i>', 'taly');
-    }
-    if (ON.deema) add('d', '<b>قسّطها مع ديمة</b><span>أو ادفع بكي نت والبطاقات</span>', '');
-    return d;
+  function addToCartBtn() {
+    return Array.prototype.slice.call(document.querySelectorAll('.product-view-add-to-cart')).filter(function (b) { return b.offsetParent; })[0];
   }
 
-  function place() {
-    if (!ok(window.productObj) || document.querySelector('.stlpay')) return !!document.querySelector('.stlpay');
-    var all = Array.prototype.slice.call(document.querySelectorAll('.product-view-add-to-cart'));
-    var btns = all.filter(function (b) { return b.offsetParent; });   // the theme has one for phone and one for computer: only the one showing
+  // «add another piece?» — yes: the theme's own «اضف للسلة» (its size/colour checks and its message), no: pay now
+  function ask(p2) {
+    css();
+    var w = document.createElement('div');
+    w.className = 'stlpop';
+    w.innerHTML = '<div role="dialog" aria-modal="true"><button class="x" aria-label="إغلاق">×</button>' +
+      (p2 === 'taly' ? '<img src="' + TALY_BADGE + '" alt="تالي">' : '') +
+      '<h3>تبي تضيف قطعة ثانية؟</h3><p>تقدر تحط القطع كلها بالسلة وتقسّم المبلغ كله مرة وحدة من صفحة السلة.</p>' +
+      '<button class="y">نعم، أضيفها للسلة وأكمل التسوق</button><button class="no">لا، أكمل الدفع</button></div>';
+    var close = function () { if (w.parentNode) w.parentNode.removeChild(w); };
+    w.addEventListener('click', function (e) { if (e.target === w) close(); });
+    w.querySelector('.x').addEventListener('click', close);
+    w.querySelector('.y').addEventListener('click', function () { close(); var b = addToCartBtn(); if (b) b.click(); });
+    w.querySelector('.no').addEventListener('click', function () { location.href = productLink(p2); });
+    document.body.appendChild(w);
+  }
+
+  function placeProduct() {
+    if (document.querySelector('.stlpay')) return true;
+    var p = window.productObj;
+    if (!productOk(p)) return !!p;   // a product the button is not for: stop waiting
+    var btns = Array.prototype.slice.call(document.querySelectorAll('.product-view-add-to-cart')).filter(function (b) { return b.offsetParent; });
     if (!btns.length) return false;
     css();
     var done = [];
-    btns.forEach(function (b) {
+    btns.forEach(function (b) {   // the theme has one for phone and one for computer: only the one showing
       var row = b.parentElement;
       if (!row || done.indexOf(row) >= 0) return;
       done.push(row);
-      row.parentNode.insertBefore(box(), row.nextSibling);
+      row.parentNode.insertBefore(box(unitPrice(p), ask), row.nextSibling);
     });
     return true;
   }
 
-  if (!/^\/products\//.test(location.pathname)) return;
+  /* ---------- cart page ---------- */
+  function getCart() {
+    return window.zid && zid.cart && zid.cart.get ? zid.cart.get().then(function (c) { c = c && (c.data || c); return c && (c.cart || c); }) : Promise.reject(new Error('no cart'));
+  }
+
+  // after a paid order: take the paid pieces out of the cart (only those), then show the cart again
+  function clearPaid(ids) {
+    var want = ids.split(',').map(flat).filter(Boolean);
+    return getCart().then(function (cart) {
+      var gone = (cart.products || []).filter(function (x) { return want.indexOf(flat(x.product_id)) >= 0; });
+      return gone.reduce(function (pr, x) { return pr.then(function () { return zid.cart.removeProduct({ product_id: x.id }); }); }, Promise.resolve());
+    }).catch(function () {}).then(function () { location.replace('/cart'); });
+  }
+
+  var lastSig = '';
+  function renderCart() {
+    getCart().then(function (cart) {
+      var list = cart.products || [];
+      var sig = list.map(function (x) { return x.id + ':' + x.quantity + ':' + x.price; }).join('|') + '|' + (cart.coupon ? 'c' : '');
+      if (sig === lastSig && document.querySelector('.stlpay')) return;
+      lastSig = sig;
+      var old = document.querySelector('.stlpay'); if (old) old.parentNode.removeChild(old);
+      if (!list.length || list.length > MAX_LINES) return;
+      if (String(cart.currency && (cart.currency.cart_currency || cart.currency.code) || window.cart_currency_code || 'KWD').toUpperCase().indexOf('KWD') < 0) return;
+      var total = 0, items = [];
+      for (var i = 0; i < list.length; i++) {
+        var x = list[i], qty = Number(x.quantity) || 0;
+        if (qty < 1 || qty > MAX_QTY) return;
+        total += Number(x.price) * qty;
+        items.push(uuid(x.product_id) + ':' + qty);
+      }
+      if (!(total >= MIN_KWD)) return;
+      var anchor = document.querySelector('a[href*="/checkout/"]');
+      if (!anchor) return;
+      var discounted = !!cart.coupon || (cart.totals || []).some(function (t) { return /coupon|discount/i.test(t.code || '') && Number(t.value); });
+      css();
+      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : ''); };
+      var row = anchor.parentElement;
+      row.parentNode.insertBefore(box(total, go, discounted ? 'الكوبون والخصومات ما تشمل الدفع بتالي.' : ''), row.nextSibling);
+    }).catch(function () {});
+  }
+
+  if (onCart) {
+    var paid = '';
+    try { paid = new URLSearchParams(location.search).get('stlpaid') || ''; } catch (e) {}
+    if (paid) { clearPaid(paid); return; }
+    // The cart page changes without reloading (quantity, delete, coupon). Its totals box is read every second (no network);
+    // only when its text changes is the cart asked from Zid again.
+    var seen = null, t0 = 0;
+    (function tick() {
+      var a = document.querySelector('a[href*="/checkout/"]'), boxEl = a && a.parentElement && a.parentElement.parentElement;
+      if (boxEl) {
+        var txt = boxEl.innerText, mine = boxEl.querySelector('.stlpay');
+        if (mine) txt = txt.replace(mine.innerText, '');
+        if (txt !== seen) { seen = txt; renderCart(); }
+      }
+      if (++t0 < 1800) setTimeout(tick, 1000);
+    })();
+    return;
+  }
+
   var tries = 0;
-  (function wait() { if (!place() && ++tries < 20) setTimeout(wait, 300); })();
+  (function wait() { if (!placeProduct() && ++tries < 20) setTimeout(wait, 300); })();
 })();

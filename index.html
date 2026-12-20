@@ -71,7 +71,7 @@
   function renderCart(q) {
     var h = '<h2>طلبك</h2>' + q.lines.map(function (l) {
       return '<div class="line">' + (l.img ? '<img src="' + bnpl.esc(l.img) + '" alt="">' : '') +
-        '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + '</span></div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
+        '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + (l.pre ? ' · طلب مسبق' : '') + '</span></div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
     }).join('') +
       '<div class="row"><span>المجموع</span><span>' + bnpl.kwd(q.subtotal) + '</span></div>' +
       '<div class="row"><span>التوصيل</span><span>' + bnpl.kwd(q.shipFee) + '</span></div>' +
