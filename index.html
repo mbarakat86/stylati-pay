@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#A0422D">
 <title>الدفع بالتقسيط | ستايلاتي</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -12,21 +13,22 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">STYLATI</div>
+    <a href="https://stylati.com"><img class="logo" src="logo.svg" alt="ستايلاتي"></a>
+    <h1 id="title">إتمام الطلب</h1>
     <div class="sub" id="sub">قسّط طلبك مع ديما، أو ادفع كي نت أو بطاقة</div>
     <div id="mode"></div>
   </header>
 
-  <section class="card" id="cart"><div class="state"><div class="spin"></div></div></section>
+  <div class="plan" id="plan" hidden>
+    <img src="taly-ar.svg" alt="تالي">
+    <div><b id="planAmt"></b><span>0% فوائد، 100% مطابقة مع أحكام الشريعة</span><div class="dots"><i></i><i></i><i></i><i></i></div></div>
+  </div>
 
-  <section class="card" id="cpnBox" hidden>
-    <label for="cpn" style="margin-top:0">كود الخصم (اختياري)</label>
-    <div class="cpn"><input id="cpn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><button class="btn light" id="cpnGo" type="button">تطبيق</button></div>
-    <div class="msg" id="cpnMsg" role="status"></div>
-  </section>
+  <section class="card soft" id="cart"><div class="state"><div class="spin"></div></div></section>
 
   <form class="card" id="form" hidden novalidate>
     <h2>بياناتك</h2>
+    <div class="saved" id="saved" hidden><span>عبّينا بياناتك من طلبك السابق</span><button type="button" id="forget">مو أنت؟ امسحها</button></div>
     <div class="two">
       <div><label for="first">الاسم الأول</label><input id="first" autocomplete="given-name" required></div>
       <div><label for="last">اسم العائلة</label><input id="last" autocomplete="family-name" required></div>
@@ -36,10 +38,10 @@
     <label for="email">البريد الإلكتروني</label>
     <input id="email" type="email" inputmode="email" autocomplete="email" dir="ltr" required>
 
-    <h2 style="margin-top:18px">الاستلام</h2>
+    <h2 style="margin-top:20px">الاستلام</h2>
     <div class="choice">
       <label><input type="radio" name="ship" value="delivery" checked> <span id="shipLbl">توصيل (2 د.ك)</span></label>
-      <label><input type="radio" name="ship" value="pickup"> استلام من ستايلاتي</label>
+      <label><input type="radio" name="ship" value="pickup"> استلام من المحل</label>
     </div>
     <div id="addr">
       <label for="area">المنطقة</label><input id="area" autocomplete="address-level2">
@@ -51,10 +53,19 @@
       <label for="notes">ملاحظات للمندوب (اختياري)</label><input id="notes">
     </div>
 
-    <div style="margin-top:18px"><button class="btn" id="pay" type="submit" disabled>متابعة للدفع</button></div>
-    <div class="msg" id="msg" role="status"></div>
-    <div class="note" id="note">ستنتقل لصفحة الدفع الآمنة من تاب: اختر ديما للتقسيط أو أي طريقة أخرى، ثم ترجع هنا لتأكيد طلبك.</div>
+    <div class="paybar">
+      <button class="btn" id="pay" type="submit" disabled>متابعة للدفع</button>
+      <div class="msg" id="msg" role="status"></div>
+      <div class="note" id="note">ستنتقل لصفحة الدفع الآمنة من تاب: اختر ديما للتقسيط أو أي طريقة أخرى، ثم ترجع هنا لتأكيد طلبك.</div>
+    </div>
   </form>
+
+  <div class="trust">
+    <div><b>100%</b>منتجات أصلية</div>
+    <div><b>🔒</b><span id="safe">دفع آمن</span></div>
+    <div><b>13</b>سنة في الكويت</div>
+  </div>
+  <div class="help">سؤال عن طلبك؟ <a href="https://wa.me/96555701055">كلّمنا واتساب</a> · <a href="https://stylati.com/blogs/exchange-and-returns-policy">سياسة الاسترجاع</a></div>
 </div>
 
 <script src="config.js"></script>
@@ -65,12 +76,33 @@
     var a = p.split(':'); return { id: (a[0] || '').trim(), qty: Number(a[1] || 1) };
   }).filter(function (x) { return x.id; });
   var quote = null;
-  var couponCode = (new URLSearchParams(location.search).get('coupon') || '').trim().slice(0, 40);   // from the cart page (Zid coupon), checked by the server
+  // Coupons are off for installments for now (owner, 20 Dec 2026): none is read from the link or sent to the server.
   var provider = new URLSearchParams(location.search).get('p') === 'taly' ? 'taly' : 'tap';   // Taly button → Taly's own page
+  var payText = provider === 'taly' ? 'ادفع مع تالي' : 'متابعة للدفع';
+  $('pay').textContent = payText;
   if (provider === 'taly') {
+    $('title').textContent = 'قسّمها على 4 دفعات';
+    document.title = 'الدفع على 4 دفعات | ستايلاتي';
     $('sub').textContent = 'قسّم طلبك على 4 دفعات مع تالي';   // Taly's approved words (no «تقسيط»)
     $('note').textContent = 'ستنتقل لصفحة تالي الآمنة لإكمال الدفع، ثم ترجع هنا لتأكيد طلبك.';
+    $('safe').textContent = 'دفع آمن مع تالي';
   }
+
+  // The customer's details stay on this phone only (owner, 20 Dec 2026): filled in next time, never looked up by number.
+  var KEEP = ['first', 'last', 'phone', 'email', 'area', 'block', 'street', 'house'], STORE = 'stl_me';
+  function remembered() { try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; } }
+  (function fill() {
+    var me = remembered();
+    if (!me || !me.first) return;
+    KEEP.forEach(function (k) { if (typeof me[k] === 'string') $(k).value = me[k]; });
+    if (me.ship === 'pickup') { document.querySelector('input[value=pickup]').checked = true; $('addr').hidden = true; }
+    $('saved').hidden = false;
+  })();
+  $('forget').addEventListener('click', function () {
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    KEEP.forEach(function (k) { $(k).value = ''; });
+    $('saved').hidden = true; $('first').focus();
+  });
 
   function ship() { return document.querySelector('input[name=ship]:checked').value; }
   function msg(t, k) { var m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (k || ''); }
@@ -78,11 +110,10 @@
   function renderCart(q) {
     var h = '<h2>طلبك</h2>' + q.lines.map(function (l) {
       return '<div class="line">' + (l.img ? '<img src="' + bnpl.esc(l.img) + '" alt="">' : '') +
-        '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + (l.pre ? ' · طلب مسبق' : '') + '</span></div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
+        '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">الكمية ' + l.qty + '</span>' + (l.pre ? ' <span class="pre">طلب مسبق</span>' : '') + '</div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
     }).join('') +
       '<div class="row"><span>المجموع</span><span>' + bnpl.kwd(q.subtotal) + '</span></div>' +
-      (q.coupon ? '<div class="row" style="color:var(--ok)"><span>خصم (' + bnpl.esc(q.coupon.code) + ')</span><span>−' + bnpl.kwd(q.coupon.discount) + '</span></div>' : '') +
-      '<div class="row"><span>التوصيل</span><span>' + (q.freeShip && ship() === 'delivery' ? 'مجاني' : bnpl.kwd(q.shipFee)) + '</span></div>' +
+      '<div class="row"><span>التوصيل</span><span>' + (q.freeShip && ship() === 'delivery' ? '<span class="free">مجاني</span>' : bnpl.kwd(q.shipFee)) + '</span></div>' +
       '<div class="row total"><span>الإجمالي</span><span>' + bnpl.kwd(q.amount) + '</span></div>' +
       (q.why ? '<div class="msg warn">' + bnpl.esc(q.why) + '</div>' : '') +
       (q.note && provider === 'tap' ? '<div class="msg warn">' + bnpl.esc(q.note) + '</div>' : '');
@@ -90,28 +121,17 @@
     $('shipLbl').textContent = q.freeShip ? 'توصيل (مجاني)' : 'توصيل (2 د.ك)';   // the store's free delivery from 100 KWD
     $('pay').disabled = !!q.why;
     $('mode').innerHTML = q.mode === 'sandbox' ? '<span class="badge">بيئة تجريبية</span>' : '';
+    if (provider === 'taly') { $('planAmt').textContent = '4 دفعات × ' + bnpl.kwd(Math.round(q.amount / 4 * 1000) / 1000); $('plan').hidden = !!q.why; }
   }
 
   function load() {
     if (!items.length) { $('cart').innerHTML = '<div class="state"><div class="big">السلة فارغة</div><a href="https://stylati.com">ارجع للمتجر</a></div>'; return; }
     $('pay').disabled = true;
-    bnpl.post({ action: 'quote', items: items, shipping: ship(), coupon: couponCode }).then(function (q) {
-      if (!q.ok) { $('cart').innerHTML = '<div class="state"><div class="big">' + bnpl.esc(q.error) + '</div><a href="https://stylati.com">ارجع للمتجر</a></div>'; $('form').hidden = true; return; }
-      quote = q; renderCart(q); $('form').hidden = false; $('cpnBox').hidden = false;
-      $('cpn').value = couponCode;
-      var m = $('cpnMsg');
-      if (q.coupon) { m.textContent = 'تم تطبيق الخصم ✓'; m.className = 'msg ok'; $('cpnGo').textContent = 'إزالة'; }
-      else { m.textContent = q.couponWhy || ''; m.className = 'msg ' + (q.couponWhy ? 'warn' : ''); $('cpnGo').textContent = 'تطبيق'; }
+    bnpl.post({ action: 'quote', items: items, shipping: ship() }).then(function (q) {
+      if (!q.ok) { $('cart').innerHTML = '<div class="state"><div class="big">' + bnpl.esc(q.error) + '</div><a href="https://stylati.com">ارجع للمتجر</a></div>'; $('form').hidden = true; $('plan').hidden = true; return; }
+      quote = q; renderCart(q); $('form').hidden = false;
     }).catch(function () { $('cart').innerHTML = '<div class="state"><div class="big">تعذر الاتصال، حدّث الصفحة.</div></div>'; });
   }
-
-  // apply / remove the code: the server checks it with Zid and prices again
-  $('cpnGo').addEventListener('click', function () {
-    couponCode = quote && quote.coupon ? '' : $('cpn').value.trim().slice(0, 40);
-    if (!couponCode) $('cpn').value = '';
-    load();
-  });
-  $('cpn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('cpnGo').click(); } });
 
   Array.prototype.forEach.call(document.querySelectorAll('input[name=ship]'), function (r) {
     r.addEventListener('change', function () { $('addr').hidden = ship() === 'pickup'; load(); });
@@ -122,12 +142,16 @@
     if (!quote || quote.why) return;
     var c = {}; ['first', 'last', 'phone', 'email', 'area', 'block', 'street', 'house', 'notes'].forEach(function (k) { c[k] = $(k).value; });
     $('pay').disabled = true; $('pay').textContent = 'جاري فتح صفحة الدفع…'; msg('');
-    bnpl.post({ action: 'start', items: items, shipping: ship(), customer: c, provider: provider, coupon: quote.coupon ? quote.coupon.code : '' }).then(function (r) {
+    bnpl.post({ action: 'start', items: items, shipping: ship(), customer: c, provider: provider, coupon: '' }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
-      try { sessionStorage.setItem('bnpl_ref', r.ref); } catch (x) { /* storage may be off */ }
+      try {
+        sessionStorage.setItem('bnpl_ref', r.ref);
+        var me = { ship: ship() }; KEEP.forEach(function (k) { me[k] = c[k]; });
+        localStorage.setItem(STORE, JSON.stringify(me));
+      } catch (x) { /* storage may be off */ }
       location.href = r.url;
     }).catch(function (x) {
-      $('pay').disabled = false; $('pay').textContent = 'متابعة للدفع';
+      $('pay').disabled = false; $('pay').textContent = payText;
       msg(x.message && !/fetch/i.test(x.message) ? x.message : 'تعذر الاتصال، حاول مرة ثانية.', 'err');
     });
   });

@@ -191,16 +191,13 @@
       if (!(total >= MIN_KWD)) return;
       var anchor = document.querySelector('a[href*="/checkout/"]');
       if (!anchor) return;
-      // a Zid coupon goes with the customer to the pay page; the server checks it with Zid again (owner, 20 Dec 2026)
-      var code = cart.coupon ? String(cart.coupon.code || cart.coupon || '') : '';
-      var off = 0;
-      (cart.totals || []).forEach(function (t) { if (/coupon|discount/i.test(t.code || '')) off += Math.abs(Number(t.value) || 0); });
+      // coupons are off for installments for now (owner, 20 Dec 2026): none goes to the pay page; a cart with one gets a note
+      var hasCode = !!cart.coupon;
       css();
-      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') +
-        (code && /^[\w\u0600-\u06FF-]{2,40}$/.test(code) ? '&coupon=' + encodeURIComponent(code) : '') + (p2 ? '&p=' + p2 : ''); };
+      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : ''); };
       var row = document.querySelector('.section-cart-products .products-cart') || anchor.parentElement;
-      // the amount shown is before the coupon: the pay page applies it only after the server checked it with Zid
-      row.parentNode.insertBefore(box(total, go, off > 0 ? 'كود الخصم يتأكد بصفحة الدفع.' : ''), row.nextSibling);
+      // the amount shown is the full price: a Zid coupon does not apply to installments
+      row.parentNode.insertBefore(box(total, go, hasCode ? 'كود الخصم ما يشمل الدفع على 4 دفعات.' : ''), row.nextSibling);
     }).catch(function () {});
   }
 
