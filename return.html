@@ -12,7 +12,7 @@
 <body>
 <div class="wrap">
   <header><a href="https://stylati.com"><img class="logo" src="logo.svg" alt="ستايلاتي"></a></header>
-  <section class="card"><div class="state" id="st"><div class="spin"></div><div class="big">جاري تأكيد الدفع</div><div class="sub">لا تغلق الصفحة، نتأكد من الدفع مباشرة.</div></div></section>
+  <section class="card"><div class="state" id="st"><div class="spin"></div><div class="big" id="wait1">جاري تأكيد الدفع</div><div class="sub" id="wait2">لا تغلق الصفحة، نتأكد من الدفع مباشرة.</div></div></section>
 </div>
 <script src="config.js"></script>
 <script>
@@ -21,24 +21,44 @@
   var ref = (location.search.match(/STL-\d{6}-[0-9A-F]{6}/) || [''])[0];
   try { if (!ref) ref = sessionStorage.getItem('bnpl_ref') || ''; } catch (x) { /* storage may be off */ }
   var box = document.getElementById('st'), tries = 0;
+  // In the language the customer used on the pay page (owner, 21 Dec 2026)
+  var EN = bnpl.lang === 'en', T = EN ? {
+    wait1: 'Confirming your payment', wait2: 'Please keep this page open, we are checking your payment now.',
+    done: 'Your order is placed ✓', num: 'Order number: ', thanks: 'Thank you for shopping with Stylati.', store: 'Back to the store',
+    failT: 'The payment was not completed', failS: 'No money was taken. Your cart is saved, you can try again.', cart: 'Back to your cart',
+    revT: 'Your order is under review', revS: 'We received your payment and will contact you shortly to confirm your order.',
+    noneT: 'Order not found', noneS: 'Please check the link or contact us.',
+    slowT: 'Your order is being confirmed', slowS: 'We have not received the payment confirmation yet. We will send you a message within minutes.',
+    connT: 'Could not connect', connS: 'We will send you the order confirmation by message.', doc: 'Order confirmation | Stylati'
+  } : {
+    wait1: 'جاري تأكيد الدفع', wait2: 'لا تغلق الصفحة، نتأكد من الدفع مباشرة.',
+    done: 'تم طلبك ✓', num: 'رقم الطلب: ', thanks: 'شكراً لتسوقك من ستايلاتي.', store: 'ارجع للمتجر',
+    failT: 'لم تكتمل عملية الدفع', failS: 'لم يُخصم منك أي مبلغ. سلتك محفوظة، تقدر تحاول مرة ثانية.', cart: 'ارجع لسلتك',
+    revT: 'طلبك قيد المراجعة', revS: 'وصلنا الدفع وسنتواصل معك قريباً لتأكيد طلبك.',
+    noneT: 'الطلب غير موجود', noneS: 'تأكد من الرابط أو تواصل معنا.',
+    slowT: 'طلبك قيد التأكيد', slowS: 'لم يصلنا تأكيد الدفع بعد. سنرسل لك رسالة خلال دقائق.',
+    connT: 'تعذر الاتصال', connS: 'سنرسل لك تأكيد الطلب برسالة.', doc: 'تأكيد الطلب | ستايلاتي'
+  };
+  bnpl.setLang(bnpl.lang); document.title = T.doc;
+  document.getElementById('wait1').textContent = T.wait1; document.getElementById('wait2').textContent = T.wait2;
   function show(title, text, link, href) {
     box.innerHTML = '<div class="big">' + title + '</div><div class="sub">' + text + '</div>' +
-      (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + (href || 'https://stylati.com/cart') + '">' + link + '</a></div>' : '');
+      (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + (href || bnpl.store('/cart')) + '">' + link + '</a></div>' : '');
   }
   function check() {
     tries++;
     bnpl.get({ action: 'status', ref: ref }).then(function (r) {
       // «back to the store» takes the paid pieces out of the customer's Zid cart (btn.js on /cart?stlpaid=…)
-      if (r.state === 'done') return show('تم طلبك ✓', 'رقم الطلب: ' + bnpl.esc(r.order) + '<br>شكراً لتسوقك من ستايلاتي.', 'ارجع للمتجر',
-        'https://stylati.com/cart?stlpaid=' + encodeURIComponent(r.items || ''));
-      if (r.state === 'failed') return show('لم تكتمل عملية الدفع', 'لم يُخصم منك أي مبلغ. سلتك محفوظة، تقدر تحاول مرة ثانية.', 'ارجع لسلتك');
-      if (r.state === 'review') return show('طلبك قيد المراجعة', 'وصلنا الدفع وسنتواصل معك قريباً لتأكيد طلبك.', '');
-      if (r.state === 'unknown') return show('الطلب غير موجود', 'تأكد من الرابط أو تواصل معنا.', 'ارجع للمتجر');
+      if (r.state === 'done') return show(T.done, T.num + bnpl.esc(r.order) + '<br>' + T.thanks, T.store,
+        bnpl.store('/cart?stlpaid=' + encodeURIComponent(r.items || '')));
+      if (r.state === 'failed') return show(T.failT, T.failS, T.cart);
+      if (r.state === 'review') return show(T.revT, T.revS, '');
+      if (r.state === 'unknown') return show(T.noneT, T.noneS, T.store);
       if (tries < 20) return setTimeout(check, 3000);
-      show('طلبك قيد التأكيد', 'لم يصلنا تأكيد الدفع بعد. سنرسل لك رسالة خلال دقائق.', '');
-    }).catch(function () { if (tries < 20) setTimeout(check, 3000); else show('تعذر الاتصال', 'سنرسل لك تأكيد الطلب برسالة.', ''); });
+      show(T.slowT, T.slowS, '');
+    }).catch(function () { if (tries < 20) setTimeout(check, 3000); else show(T.connT, T.connS, ''); });
   }
-  if (!ref) show('الطلب غير موجود', 'تأكد من الرابط أو تواصل معنا.', 'ارجع للمتجر'); else check();
+  if (!ref) show(T.noneT, T.noneS, T.store); else check();
 })();
 </script>
 </body>

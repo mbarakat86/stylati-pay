@@ -7,6 +7,8 @@
  * Taly: its blue widget and badge (taly-ar.svg, Taly's marketing kit), its approved words «قسّمها على 4 دفعات» — Taly's
  * brand rules forbid «أقساط / تقسيط» (owner chose the blue design, 20 Dec 2026). Pre-order pieces too (owner, 20 Dec 2026).
  * Shows to everyone when SHOW_ALL is true; otherwise only a browser that opened the store once with ?stlpay=1 (?stlpay=0 undoes it).
+ * English when the store is in English (<html lang="en">, /en-kw/…): words, direction, Taly's English badge, and the pay page
+ * opens in the same language (&lang=en|ar) (owner, 21 Dec 2026; Taly's English words from its kit, Deema's approved by the owner).
  * The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
   // Deema waits for Tap's live IP whitelist (19 Dec 2026). Taly goes straight to its live API (owner, 20 Dec 2026).
@@ -19,13 +21,28 @@
   var BRAND = '#a0422d';   // the store theme's main colour (its «اضف للسلة» button)
   var TALY_BLUE = '#0E6FF7', TALY_BLACK = '#131D2B';   // Taly's brand kit
   var PRE_RE = /pre[\s-]?order|طلب مسبق/i;
-  var TALY_BADGE = 'https://pay.stylati.com/taly-ar.svg';
   var DEEMA_PINK = '#B47985', DEEMA_NAVY = '#050B1E';   // the pink of Deema's icon (owner's logo file) and deema.me's navy (21 Dec 2026)
   var DEEMA_BADGE = 'https://pay.stylati.com/deema-white.png';   // Deema's logo in white, word first then the icon (owner, 21 Dec 2026)
 
   // Zid can put the language and country before the path (/ar-kw/products/…, /en-kw/cart): guests and visitors who chose a country
   var path = location.pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, ''), onProduct = /^\/products\//.test(path), onCart = /^\/cart/.test(path);
   if (!onProduct && !onCart) return;
+
+  var EN = /^en/i.test(document.documentElement.lang || '') || /^\/en-/i.test(location.pathname);
+  var DIR = EN ? 'ltr' : 'rtl', AL = EN ? 'left' : 'right', ARW = EN ? '›' : '‹';
+  var TALY_BADGE = 'https://pay.stylati.com/taly-' + (EN ? 'en' : 'ar') + '.svg';
+  var T = EN ? {
+    tAlt: 'Taly', dAlt: 'Deema', taly: 'Split into 4 payments of ', talySub: '0% interest, 100% Shariah-compliant',
+    deema: 'Split into 4 payments of ', deemaSub: 'No interest, no hidden fees',
+    close: 'Close', addQ: 'Add another piece?', addP: 'Put all your pieces in the cart and split the whole amount at once from the cart page.',
+    yes: 'Yes, add to cart and keep shopping', no: 'No, continue to payment', code: 'The discount code does not apply to paying in 4.'
+  } : {
+    tAlt: 'تالي', dAlt: 'ديمة', taly: 'قسّمها على 4 دفعات ', talySub: '0% فوائد، 100% مطابقة مع أحكام الشريعة',
+    deema: 'قسّطها على 4 دفعات ', deemaSub: 'بدون أرباح أو رسوم مخفية',
+    close: 'إغلاق', addQ: 'تبي تضيف قطعة ثانية؟', addP: 'تقدر تحط القطع كلها بالسلة وتقسّم المبلغ كله مرة وحدة من صفحة السلة.',
+    yes: 'نعم، أضيفها للسلة وأكمل التسوق', no: 'لا، أكمل الدفع', code: 'كود الخصم ما يشمل الدفع على 4 دفعات.'
+  };
+  function money(n) { return EN ? 'KD ' + kwd(n) : kwd(n) + ' د.ك'; }
 
   try {
     var q = new URLSearchParams(location.search).get('stlpay');
@@ -51,29 +68,29 @@
     s.textContent =
       '.stlpay{width:100%;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}' +
       // Deema: the same card as Taly's, in Deema's pink with its navy (owner, 21 Dec 2026)
-      '.stlpay .d{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:rtl;text-decoration:none;' +
+      '.stlpay .d{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:' + DIR + ';text-decoration:none;' +
       'background:' + DEEMA_PINK + ';color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(180,121,133,.35)}' +
       '.stlpay .d:hover{filter:brightness(1.04)}' +
       '.stlpay .d .bd{flex:0 0 auto;display:flex;align-items:center;background:' + DEEMA_NAVY + ';border-radius:99px;padding:6px 11px}' +
       '.stlpay .d .bd img{height:15px;width:auto;display:block}' +
-      '.stlpay .d div{flex:1;min-width:0;line-height:1.45;text-align:right}' +
+      '.stlpay .d div{flex:1;min-width:0;line-height:1.45;text-align:' + AL + '}' +
       '.stlpay .d b{display:block;font-size:14px;font-weight:700}' +
       '.stlpay .d div span{display:block;font-size:11px;color:rgba(255,255,255,.9)}' +
       '.stlpay .d i{font-style:normal;font-size:22px;flex:0 0 auto}' +
       '.stlpop.dm .y{background:' + DEEMA_NAVY + '}' +
       '.stlpop .bd{display:inline-flex;margin:0 0 12px;background:' + DEEMA_NAVY + ';border-radius:99px;padding:7px 12px}' +
       '.stlpop .bd img{height:16px;width:auto;display:block;margin:0}' +
-      '.stlpay .t{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:rtl;text-decoration:none;' +
+      '.stlpay .t{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:' + DIR + ';text-decoration:none;' +
       'background:' + TALY_BLUE + ';color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(14,111,247,.28)}' +
       '.stlpay .t:hover{filter:brightness(1.06)}' +
       '.stlpay .t img{height:28px;width:auto;flex:0 0 auto}' +
-      '.stlpay .t div{flex:1;min-width:0;line-height:1.45;text-align:right}' +
+      '.stlpay .t div{flex:1;min-width:0;line-height:1.45;text-align:' + AL + '}' +
       '.stlpay .t b{display:block;font-size:14px;font-weight:700}' +
       '.stlpay .t span{display:block;font-size:11px;color:rgba(255,255,255,.88)}' +
       '.stlpay .t i{font-style:normal;font-size:22px;flex:0 0 auto}' +
-      '.stlpay .n{font-size:12px;color:#6B7280;text-align:right;direction:rtl;margin-top:-4px}' +
-      '.stlpop{position:fixed;inset:0;z-index:2147483000;background:rgba(19,29,43,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl}' +
-      '.stlpop>div{background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:22px 18px 18px;box-sizing:border-box;text-align:right;position:relative}' +
+      '.stlpay .n{font-size:12px;color:#6B7280;text-align:' + AL + ';direction:' + DIR + ';margin-top:-4px}' +
+      '.stlpop{position:fixed;inset:0;z-index:2147483000;background:rgba(19,29,43,.55);display:flex;align-items:flex-end;justify-content:center;direction:' + DIR + '}' +
+      '.stlpop>div{background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:22px 18px 18px;box-sizing:border-box;text-align:' + AL + ';position:relative}' +
       '@media(min-width:600px){.stlpop{align-items:center}.stlpop>div{border-radius:16px}}' +
       '.stlpop img{height:26px;display:block;margin:0 0 12px}' +
       '.stlpop h3{margin:0 0 6px;font-size:18px;color:' + TALY_BLACK + '}' +
@@ -81,17 +98,17 @@
       '.stlpop button{display:block;width:100%;min-height:48px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;font-family:inherit}' +
       '.stlpop .y{background:' + TALY_BLUE + ';color:#fff;border:0}' +
       '.stlpop .no{background:#fff;color:' + TALY_BLACK + ';border:1.5px solid #D5D9E0}' +
-      '.stlpop .x{position:absolute;top:8px;left:8px;width:44px;height:44px;margin:0;border:0;background:none;font-size:24px;color:#9CA3AF}';
+      '.stlpop .x{position:absolute;top:8px;' + (EN ? 'right' : 'left') + ':8px;width:44px;height:44px;margin:0;border:0;background:none;font-size:24px;color:#9CA3AF}';
     document.head.appendChild(s);
   }
 
   // [{p:'taly'|'', html, cls}] for the switched-on providers; amount = what is split
   function buttons(amount) {
     var out = [];
-    if (ON.taly) out.push({ p: 'taly', cls: 't', html: '<img src="' + TALY_BADGE + '" alt="تالي"><div><b>قسّمها على 4 دفعات ' + kwd(amount) + ' د.ك</b>' +
-      '<span>0% فوائد، 100% مطابقة مع أحكام الشريعة</span></div><i>‹</i>' });
-    if (ON.deema) out.push({ p: '', cls: 'd', html: '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="ديمة"></span><div><b>قسّطها على 4 دفعات ' + kwd(amount) + ' د.ك</b>' +
-      '<span>بدون أرباح أو رسوم مخفية</span></div><i>‹</i>' });
+    if (ON.taly) out.push({ p: 'taly', cls: 't', html: '<img src="' + TALY_BADGE + '" alt="' + T.tAlt + '"><div><b>' + T.taly + money(amount) + '</b>' +
+      '<span>' + T.talySub + '</span></div><i>' + ARW + '</i>' });
+    if (ON.deema) out.push({ p: '', cls: 'd', html: '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="' + T.dAlt + '"></span><div><b>' + T.deema + money(amount) + '</b>' +
+      '<span>' + T.deemaSub + '</span></div><i>' + ARW + '</i>' });
     return out;
   }
 
@@ -126,7 +143,7 @@
     var id = (el && el.value) || p.id;
     var qe = document.getElementById('product-quantity');   // the theme's «الكمية»
     var qty = Math.min(MAX_QTY, Math.max(1, parseInt(qe && qe.value, 10) || 1));
-    return PAY_URL + '?items=' + encodeURIComponent(id) + ':' + qty + (p2 ? '&p=' + p2 : '');
+    return PAY_URL + '?items=' + encodeURIComponent(id) + ':' + qty + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar');
   }
 
   function addToCartBtn() {
@@ -138,10 +155,10 @@
     css();
     var w = document.createElement('div');
     w.className = 'stlpop' + (p2 === 'taly' ? '' : ' dm');
-    w.innerHTML = '<div role="dialog" aria-modal="true"><button class="x" aria-label="إغلاق">×</button>' +
-      (p2 === 'taly' ? '<img src="' + TALY_BADGE + '" alt="تالي">' : '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="ديمة"></span>') +
-      '<h3>تبي تضيف قطعة ثانية؟</h3><p>تقدر تحط القطع كلها بالسلة وتقسّم المبلغ كله مرة وحدة من صفحة السلة.</p>' +
-      '<button class="y">نعم، أضيفها للسلة وأكمل التسوق</button><button class="no">لا، أكمل الدفع</button></div>';
+    w.innerHTML = '<div role="dialog" aria-modal="true"><button class="x" aria-label="' + T.close + '">×</button>' +
+      (p2 === 'taly' ? '<img src="' + TALY_BADGE + '" alt="' + T.tAlt + '">' : '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="' + T.dAlt + '"></span>') +
+      '<h3>' + T.addQ + '</h3><p>' + T.addP + '</p>' +
+      '<button class="y">' + T.yes + '</button><button class="no">' + T.no + '</button></div>';
     var close = function () { if (w.parentNode) w.parentNode.removeChild(w); };
     w.addEventListener('click', function (e) { if (e.target === w) close(); });
     w.querySelector('.x').addEventListener('click', close);
@@ -178,7 +195,7 @@
     return getCart().then(function (cart) {
       var gone = (cart.products || []).filter(function (x) { return want.indexOf(flat(x.product_id)) >= 0; });
       return gone.reduce(function (pr, x) { return pr.then(function () { return zid.cart.removeProduct({ product_id: x.id }); }); }, Promise.resolve());
-    }).catch(function () {}).then(function () { location.replace('/cart'); });
+    }).catch(function () {}).then(function () { location.replace(location.pathname); });   // the same /cart, in the customer's language (/en-kw/cart)
   }
 
   var lastSig = '';
@@ -206,10 +223,10 @@
       // coupons are off for installments for now (owner, 20 Dec 2026): none goes to the pay page; a cart with one gets a note
       var hasCode = !!cart.coupon;
       css();
-      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : ''); };
+      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar'); };
       var row = document.querySelector('.section-cart-products .products-cart') || anchor.parentElement;
       // the amount shown is the full price: a Zid coupon does not apply to installments
-      row.parentNode.insertBefore(box(total, go, hasCode ? 'كود الخصم ما يشمل الدفع على 4 دفعات.' : ''), row.nextSibling);
+      row.parentNode.insertBefore(box(total, go, hasCode ? T.code : ''), row.nextSibling);
     }).catch(function () {});
   }
 
