@@ -37,7 +37,7 @@
             '<div class="sub">' + (s.method ? bnpl.esc(s.method) + ' · ' : '') + bnpl.esc(s.ref) + ' · ' + bnpl.esc(s.created) + (s.order ? ' · ' + bnpl.esc(s.order) : '') + '</div>' +
             (s.reason ? '<div class="sub">السبب: ' + bnpl.esc(s.reason) + '</div>' : '') +
             (s.refunded ? '<div class="sub">مسترجع ' + bnpl.kwd(s.refunded) + '</div>' : '') +
-            (paid && left > 0 ? '<div class="refund"><input data-ref="' + bnpl.esc(s.ref) + '" inputmode="decimal" value="' + left + '" aria-label="مبلغ الاسترجاع"><button class="btn light" data-refund="' + bnpl.esc(s.ref) + '">استرجاع</button><div class="msg"></div></div>' : '') +
+            (paid && left > 0 ? '<div class="sub">الاسترجاع: ديمة من لوحة تاب، تالي من بوابة تالي</div>' : '') +   // no refunds from here (owner, 21 Dec 2026)
             '</div>';
         }).join('');
     });
