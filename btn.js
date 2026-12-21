@@ -10,7 +10,7 @@
  * The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
   // Deema waits for Tap's live IP whitelist (19 Dec 2026). Taly goes straight to its live API (owner, 20 Dec 2026).
-  var ON = { deema: false, taly: true };
+  var ON = { deema: 'test', taly: true };   // 'test' = only a browser opened once with ?stlpay=1 (Tap whitelisted the IP, 21 Dec 2026; Deema shows to all after a live test)
   if (!ON.deema && !ON.taly) return;
   var SHOW_ALL = true;   // owner, 20 Dec 2026: Taly for every customer (Deema stays off in ON until Tap's IP whitelist)
   var PAY_URL = 'https://pay.stylati.com/';
@@ -32,6 +32,7 @@
   } catch (e) {}
   var tester = false;
   try { tester = localStorage.getItem('stlpay') === '1'; } catch (e) {}
+  if (ON.deema === 'test') ON.deema = tester;
   if (!SHOW_ALL && !tester) return;
 
   function kwd(n) { return (Math.round(n / 4 * 1000) / 1000).toFixed(3); }
