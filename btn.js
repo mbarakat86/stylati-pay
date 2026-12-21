@@ -10,7 +10,7 @@
  * The pay page and the server check price, stock and amount again: this button decides nothing. */
 (function () {
   // Deema waits for Tap's live IP whitelist (19 Dec 2026). Taly goes straight to its live API (owner, 20 Dec 2026).
-  var ON = { deema: 'test', taly: true };   // 'test' = only a browser opened once with ?stlpay=1 (Tap whitelisted the IP, 21 Dec 2026; Deema shows to all after a live test)
+  var ON = { deema: true, taly: true };   // Deema for every customer after a live test (owner, 21 Dec 2026); 'test' = only a browser opened once with ?stlpay=1
   if (!ON.deema && !ON.taly) return;
   var SHOW_ALL = true;   // owner, 20 Dec 2026: Taly for every customer (Deema stays off in ON until Tap's IP whitelist)
   var PAY_URL = 'https://pay.stylati.com/';
@@ -20,6 +20,8 @@
   var TALY_BLUE = '#0E6FF7', TALY_BLACK = '#131D2B';   // Taly's brand kit
   var PRE_RE = /pre[\s-]?order|طلب مسبق/i;
   var TALY_BADGE = 'https://pay.stylati.com/taly-ar.svg';
+  var DEEMA_PINK = '#B47985', DEEMA_NAVY = '#050B1E';   // the pink of Deema's icon (owner's logo file) and deema.me's navy (21 Dec 2026)
+  var DEEMA_BADGE = 'https://pay.stylati.com/deema-white.png';   // Deema's logo in white, word first then the icon (owner, 21 Dec 2026)
 
   // Zid can put the language and country before the path (/ar-kw/products/…, /en-kw/cart): guests and visitors who chose a country
   var path = location.pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, ''), onProduct = /^\/products\//.test(path), onCart = /^\/cart/.test(path);
@@ -48,11 +50,19 @@
     s.id = 'stlpay-css';
     s.textContent =
       '.stlpay{width:100%;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}' +
-      '.stlpay .d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:8px 6px;text-align:center;' +
-      'border:1.5px solid ' + BRAND + ';border-radius:8px;background:#fff;color:' + BRAND + ';text-decoration:none;line-height:1.35}' +
-      '.stlpay .d:hover{background:' + BRAND + ';color:#fff}' +
-      '.stlpay .d b{font-size:16px;font-weight:700}' +
-      '.stlpay .d span{font-size:12px;opacity:.75}' +
+      // Deema: the same card as Taly's, in Deema's pink with its navy (owner, 21 Dec 2026)
+      '.stlpay .d{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:rtl;text-decoration:none;' +
+      'background:' + DEEMA_PINK + ';color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(180,121,133,.35)}' +
+      '.stlpay .d:hover{filter:brightness(1.04)}' +
+      '.stlpay .d .bd{flex:0 0 auto;display:flex;align-items:center;background:' + DEEMA_NAVY + ';border-radius:99px;padding:6px 11px}' +
+      '.stlpay .d .bd img{height:15px;width:auto;display:block}' +
+      '.stlpay .d div{flex:1;min-width:0;line-height:1.45;text-align:right}' +
+      '.stlpay .d b{display:block;font-size:14px;font-weight:700}' +
+      '.stlpay .d div span{display:block;font-size:11px;color:rgba(255,255,255,.9)}' +
+      '.stlpay .d i{font-style:normal;font-size:22px;flex:0 0 auto}' +
+      '.stlpop.dm .y{background:' + DEEMA_NAVY + '}' +
+      '.stlpop .bd{display:inline-flex;margin:0 0 12px;background:' + DEEMA_NAVY + ';border-radius:99px;padding:7px 12px}' +
+      '.stlpop .bd img{height:16px;width:auto;display:block;margin:0}' +
       '.stlpay .t{display:flex;align-items:center;gap:10px;min-height:56px;padding:11px 12px;box-sizing:border-box;direction:rtl;text-decoration:none;' +
       'background:' + TALY_BLUE + ';color:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(14,111,247,.28)}' +
       '.stlpay .t:hover{filter:brightness(1.06)}' +
@@ -80,7 +90,8 @@
     var out = [];
     if (ON.taly) out.push({ p: 'taly', cls: 't', html: '<img src="' + TALY_BADGE + '" alt="تالي"><div><b>قسّمها على 4 دفعات ' + kwd(amount) + ' د.ك</b>' +
       '<span>0% فوائد، 100% مطابقة مع أحكام الشريعة</span></div><i>‹</i>' });
-    if (ON.deema) out.push({ p: '', cls: 'd', html: '<b>قسّطها مع ديمة</b><span>أو ادفع بكي نت والبطاقات</span>' });
+    if (ON.deema) out.push({ p: '', cls: 'd', html: '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="ديمة"></span><div><b>قسّطها على 4 دفعات ' + kwd(amount) + ' د.ك</b>' +
+      '<span>بدون أرباح أو رسوم مخفية</span></div><i>‹</i>' });
     return out;
   }
 
@@ -126,9 +137,9 @@
   function ask(p2) {
     css();
     var w = document.createElement('div');
-    w.className = 'stlpop';
+    w.className = 'stlpop' + (p2 === 'taly' ? '' : ' dm');
     w.innerHTML = '<div role="dialog" aria-modal="true"><button class="x" aria-label="إغلاق">×</button>' +
-      (p2 === 'taly' ? '<img src="' + TALY_BADGE + '" alt="تالي">' : '') +
+      (p2 === 'taly' ? '<img src="' + TALY_BADGE + '" alt="تالي">' : '<span class="bd"><img src="' + DEEMA_BADGE + '" alt="ديمة"></span>') +
       '<h3>تبي تضيف قطعة ثانية؟</h3><p>تقدر تحط القطع كلها بالسلة وتقسّم المبلغ كله مرة وحدة من صفحة السلة.</p>' +
       '<button class="y">نعم، أضيفها للسلة وأكمل التسوق</button><button class="no">لا، أكمل الدفع</button></div>';
     var close = function () { if (w.parentNode) w.parentNode.removeChild(w); };

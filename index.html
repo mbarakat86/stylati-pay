@@ -15,7 +15,7 @@
   <header>
     <a href="https://stylati.com"><img class="logo" src="logo.svg" alt="ستايلاتي"></a>
     <h1 id="title">إتمام الطلب</h1>
-    <div class="sub" id="sub">قسّط طلبك مع ديمة، أو ادفع كي نت أو بطاقة</div>
+    <div class="sub" id="sub">قسّط طلبك على 4 دفعات مع ديمة</div>
     <div id="mode"></div>
   </header>
 
@@ -56,7 +56,7 @@
     <div class="paybar">
       <button class="btn" id="pay" type="submit" disabled>متابعة للدفع</button>
       <div class="msg" id="msg" role="status"></div>
-      <div class="note" id="note">ستنتقل لصفحة الدفع الآمنة من تاب: اختر ديمة للتقسيط أو أي طريقة أخرى، ثم ترجع هنا لتأكيد طلبك.</div>
+      <div class="note" id="note">ستنتقل لصفحة ديمة الآمنة لإكمال الدفع، ثم ترجع هنا لتأكيد طلبك.</div>
     </div>
   </form>
 
@@ -78,7 +78,7 @@
   var quote = null;
   // Coupons are off for installments for now (owner, 20 Dec 2026): none is read from the link or sent to the server.
   var provider = new URLSearchParams(location.search).get('p') === 'taly' ? 'taly' : 'tap';   // Taly button → Taly's own page
-  var payText = provider === 'taly' ? 'ادفع مع تالي' : 'متابعة للدفع';
+  var payText = provider === 'taly' ? 'ادفع مع تالي' : 'ادفع مع ديمة';
   $('pay').textContent = payText;
   if (provider === 'taly') {
     $('title').textContent = 'قسّمها على 4 دفعات';
@@ -86,6 +86,10 @@
     $('sub').textContent = 'قسّم طلبك على 4 دفعات مع تالي';   // Taly's approved words (no «تقسيط»)
     $('note').textContent = 'ستنتقل لصفحة تالي الآمنة لإكمال الدفع، ثم ترجع هنا لتأكيد طلبك.';
     $('safe').textContent = 'دفع آمن مع تالي';
+  } else {   // Deema's own page (21 Dec 2026)
+    $('title').textContent = 'قسّطها على 4 دفعات';
+    $('safe').textContent = 'دفع آمن مع ديمة';
+    document.title = 'الدفع على 4 دفعات | ستايلاتي';
   }
 
   // The customer's details stay on this phone only (owner, 20 Dec 2026): filled in next time, never looked up by number.
@@ -119,7 +123,7 @@
       (q.note && provider === 'tap' ? '<div class="msg warn">' + bnpl.esc(q.note) + '</div>' : '');
     $('cart').innerHTML = h;
     $('shipLbl').textContent = q.freeShip ? 'توصيل (مجاني)' : 'توصيل (2 د.ك)';   // the store's free delivery from 100 KWD
-    $('pay').disabled = !!q.why;
+    $('pay').disabled = !!q.why || (provider === 'tap' && !!q.note);   // Deema's own page: under its minimum it cannot be paid
     $('mode').innerHTML = q.mode === 'sandbox' ? '<span class="badge">بيئة تجريبية</span>' : '';
     if (provider === 'taly') { $('planAmt').textContent = '4 دفعات × ' + bnpl.kwd(Math.round(q.amount / 4 * 1000) / 1000); $('plan').hidden = !!q.why; }
   }
