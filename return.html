@@ -30,7 +30,9 @@
     revT: 'Your order is under review', revS: 'We received your payment and will contact you shortly to confirm your order.',
     noneT: 'Order not found', noneS: 'Please check the link or contact us.',
     slowT: 'Your order is being confirmed', slowS: 'We have not received the payment confirmation yet. We will send you a message within minutes.',
-    connT: 'Could not connect', connS: 'We will send you the order confirmation by message.', doc: 'Order confirmation | Stylati'
+    connT: 'Could not connect', connS: 'We will send you the order confirmation by message.', doc: 'Order confirmation | Stylati',
+    inv: 'Your invoice', date: 'Date', payBy: 'Paid with', taly: 'Taly, 4 payments', deema: 'Deema, 4 payments', card: 'Card', recv: 'Delivery', home: 'To your address', pickup: 'Pick up from the shop',
+    qty: 'Qty ', pre: 'Pre-order', subtotal: 'Subtotal', ship: 'Delivery', free: 'Free', disc: 'Discount', total: 'Total', save: 'Save or print the invoice'
   } : {
     wait1: 'جاري تأكيد الدفع', wait2: 'لا تغلق الصفحة، نتأكد من الدفع مباشرة.',
     done: 'تم طلبك ✓', num: 'رقم الطلب: ', thanks: 'شكراً لتسوقك من ستايلاتي.', store: 'ارجع للمتجر',
@@ -38,7 +40,9 @@
     revT: 'طلبك قيد المراجعة', revS: 'وصلنا الدفع وسنتواصل معك قريباً لتأكيد طلبك.',
     noneT: 'الطلب غير موجود', noneS: 'تأكد من الرابط أو تواصل معنا.',
     slowT: 'طلبك قيد التأكيد', slowS: 'لم يصلنا تأكيد الدفع بعد. سنرسل لك رسالة خلال دقائق.',
-    connT: 'تعذر الاتصال', connS: 'سنرسل لك تأكيد الطلب برسالة.', doc: 'تأكيد الطلب | ستايلاتي'
+    connT: 'تعذر الاتصال', connS: 'سنرسل لك تأكيد الطلب برسالة.', doc: 'تأكيد الطلب | ستايلاتي',
+    inv: 'فاتورتك', date: 'التاريخ', payBy: 'الدفع', taly: 'تالي، 4 دفعات', deema: 'ديمة، 4 دفعات', card: 'بطاقة', recv: 'الاستلام', home: 'توصيل لعنوانك', pickup: 'استلام من المحل',
+    qty: 'الكمية ', pre: 'طلب مسبق', subtotal: 'المجموع', ship: 'التوصيل', free: 'مجاني', disc: 'الخصم', total: 'الإجمالي', save: 'حفظ أو طباعة الفاتورة'
   };
   bnpl.setLang(bnpl.lang); document.title = T.doc;
   document.getElementById('wait1').textContent = T.wait1; document.getElementById('wait2').textContent = T.wait2;
@@ -46,12 +50,32 @@
     box.innerHTML = '<div class="big">' + title + '</div><div class="sub">' + text + '</div>' +
       (link ? '<div style="margin-top:18px"><a class="btn light" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="' + (href || bnpl.store('/cart')) + '">' + link + '</a></div>' : '');
   }
+  // The full invoice (owner, 22 Dec 2026): pieces, prices, delivery, total. Also what the WhatsApp message opens.
+  function invoice(v) {
+    var row = function (a, b, c) { return '<div class="row' + (c || '') + '"><span>' + a + '</span><span>' + b + '</span></div>'; };
+    var el = document.createElement('section'); el.className = 'card soft'; el.id = 'inv';
+    el.innerHTML = '<h2>' + T.inv + '</h2>' + row(T.date, '<bdi>' + bnpl.esc(v.date) + '</bdi>') + row(T.payBy, T[v.pay] || T.card) + row(T.recv, v.pickup ? T.pickup : T.home) +
+      v.lines.map(function (l) {
+        return '<div class="line">' + (l.img ? '<img src="' + bnpl.esc(l.img) + '" alt="">' : '') + '<div class="n">' + bnpl.esc(EN && l.nameEn ? l.nameEn : l.name) +
+          '<br><span class="sub">' + T.qty + l.qty + (l.qty > 1 ? ' × ' + bnpl.kwd(l.price) : '') + '</span>' + (l.pre ? ' <span class="pre">' + T.pre + '</span>' : '') + '</div><div class="p">' + bnpl.kwd(l.price * l.qty) + '</div></div>';
+      }).join('') + row(T.subtotal, bnpl.kwd(v.subtotal)) + (v.discount ? row(T.disc, '−' + bnpl.kwd(v.discount)) : '') +
+      (v.pickup ? '' : row(T.ship, v.shipFee ? bnpl.kwd(v.shipFee) : '<span class="free">' + T.free + '</span>')) + row(T.total, bnpl.kwd(v.total), ' total');
+    box.parentNode.after(el);
+    if (/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly/i.test(navigator.userAgent)) return;   // browsers inside apps cannot print
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn light noprint'; b.id = 'save'; b.textContent = T.save;
+    b.addEventListener('click', function () { window.print(); }); el.after(b);
+  }
   function check() {
     tries++;
     bnpl.get({ action: 'status', ref: ref }).then(function (r) {
       // «back to the store» takes the paid pieces out of the customer's Zid cart (btn.js on /cart?stlpaid=…)
-      if (r.state === 'done') return show(T.done, T.num + bnpl.esc(r.order) + '<br>' + T.thanks, T.store,
-        bnpl.store('/cart?stlpaid=' + encodeURIComponent(r.items || '')));
+      if (r.state === 'done') {
+        // opened later from the WhatsApp link: the store itself, so a piece she put in the cart again is not taken out
+        var now = false; try { now = sessionStorage.getItem('bnpl_ref') === ref; } catch (x) { now = true; }
+        show(T.done, T.num + '<bdi>' + bnpl.esc(r.order.replace(/\+/g, ' + ')) + '</bdi><br>' + T.thanks, T.store, now || !r.inv ? bnpl.store('/cart?stlpaid=' + encodeURIComponent(r.items || '')) : bnpl.store());
+        if (r.inv) invoice(r.inv);
+        return;
+      }
       if (r.state === 'failed') return show(T.failT, T.failS, T.cart);
       if (r.state === 'review') return show(T.revT, T.revS, '');
       if (r.state === 'unknown') return show(T.noneT, T.noneS, T.store);

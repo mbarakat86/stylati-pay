@@ -71,3 +71,6 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 @keyframes s { to { transform: rotate(360deg); } }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 td, th { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+
+/* the saved / printed invoice (owner, 22 Dec 2026) */
+@media print { .btn, .noprint, .state a { display: none !important; } body { background: #fff; } .card { break-inside: avoid; } }
