@@ -17,6 +17,7 @@
   var SHOW_ALL = true;   // owner, 20 Dec 2026: Taly for every customer (Deema stays off in ON until Tap's IP whitelist)
   var PAY_URL = 'https://pay.stylati.com/';
   var MIN_KWD = 10;   // Deema's lowest amount
+  var MAX_KWD = 799.88;   // above it neither button shows, product page (price × quantity) and cart (owner, 23 Dec 2026); the server refuses it too
   var MAX_LINES = 10, MAX_QTY = 5;   // what the pay server accepts
   var BRAND = '#a0422d';   // the store theme's main colour (its «اضف للسلة» button)
   var TALY_BLUE = '#0E6FF7', TALY_BLACK = '#131D2B';   // Taly's brand kit
@@ -59,6 +60,7 @@
     id = String(id || '').replace(/[^0-9a-fA-F-]/g, '');
     return /^[0-9a-fA-F]{32}$/.test(id) ? id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : id;
   }
+  function tooMuch(n) { return Math.round(n * 1000) > Math.round(MAX_KWD * 1000); }
   function flat(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
 
   function css() {
@@ -134,16 +136,24 @@
     var pre = PRE_RE.test(name) || PRE_RE.test(document.title) || !!p.is_infinite;
     if (!pre && p.quantity === 0) return false;   // sold out (a pre-order piece is ordered from the supplier)
     if (String(p.currency || 'KWD').toUpperCase() !== 'KWD') return false;   // Kuwait only
-    return unitPrice(p) >= MIN_KWD;
+    return unitPrice(p) >= MIN_KWD && !tooMuch(unitPrice(p));
+  }
+
+  function productQty() {
+    var qe = document.getElementById('product-quantity');   // the theme's «الكمية»
+    return Math.min(MAX_QTY, Math.max(1, parseInt(qe && qe.value, 10) || 1));
+  }
+  function watchQty() {   // price × quantity goes over the limit → hidden; back under it → shown
+    var over = tooMuch(unitPrice(window.productObj || {}) * productQty());
+    Array.prototype.forEach.call(document.querySelectorAll('.stlpay'), function (d) { d.style.display = over ? 'none' : ''; });
+    setTimeout(watchQty, 500);
   }
 
   function productLink(p2) {
     var p = window.productObj || {};
     var el = document.getElementById('product-id');   // the theme keeps the chosen size/colour here
     var id = (el && el.value) || p.id;
-    var qe = document.getElementById('product-quantity');   // the theme's «الكمية»
-    var qty = Math.min(MAX_QTY, Math.max(1, parseInt(qe && qe.value, 10) || 1));
-    return PAY_URL + '?items=' + encodeURIComponent(id) + ':' + qty + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar');
+    return PAY_URL + '?items=' + encodeURIComponent(id) + ':' + productQty() + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar');
   }
 
   function addToCartBtn() {
@@ -181,6 +191,7 @@
       done.push(row);
       row.parentNode.insertBefore(box(unitPrice(p), ask), row.nextSibling);
     });
+    watchQty();
     return true;
   }
 
@@ -217,7 +228,7 @@
         total += Number(x.price) * qty;
         items.push(uuid(x.product_id) + ':' + qty);
       }
-      if (!(total >= MIN_KWD)) return;
+      if (!(total >= MIN_KWD) || tooMuch(total)) return;
       var anchor = document.querySelector('a[href*="/checkout/"]');
       if (!anchor) return;
       // coupons are off for installments for now (owner, 20 Dec 2026): none goes to the pay page; a cart with one gets a note
