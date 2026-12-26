@@ -1,7 +1,8 @@
 /* Stylati — «قسّمها على 4 دفعات» with Taly (and «قسّطها مع ديمة») on the Zid store (owner, 19 + 20 Dec 2026).
  * Loaded on stylati.com through one Google Tag Manager tag: <script src="https://pay.stylati.com/btn.js"></script>
  * (GTM fires it on /products/… and /cart). Each button can be switched off alone (ON below).
- * - Product page: under «اضف للسلة». A tap first asks «add another piece?»: yes = the theme's own «اضف للسلة», no = pay now.
+ * - Product page: under «اضف للسلة» in the page itself, never in the phone's fixed bottom bar: there they covered the
+ *   product's photo on small phones (owner, 26 Dec 2026). A tap first asks «add another piece?»: yes = the theme's own «اضف للسلة», no = pay now.
  * - Cart page: right under the cart's pieces (owner, 20 Dec 2026); under «إتمام عملية الشراء» if that list is not found.
  * - Back from a paid order (/cart?stlpaid=<ids>): the paid pieces are taken out of the Zid cart, so they are not bought twice.
  * Taly: its blue widget and badge (taly-ar.svg, Taly's marketing kit), its approved words «قسّمها على 4 دفعات» — Taly's
@@ -177,15 +178,23 @@
     document.body.appendChild(w);
   }
 
+  function pinned(e) {   // inside a bar that stays on the screen (the theme's .total-cart-mobile on phones)
+    for (; e && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).position === 'fixed') return true; }
+    return false;
+  }
   function placeProduct() {
     if (document.querySelector('.stlpay')) return true;
     var p = window.productObj;
     if (!productOk(p)) return !!p;   // a product the button is not for: stop waiting
     var btns = Array.prototype.slice.call(document.querySelectorAll('.product-view-add-to-cart')).filter(function (b) { return b.offsetParent; });
     if (!btns.length) return false;
+    var inPage = btns.filter(function (b) { return !pinned(b); });
+    var spot = inPage.length ? null : document.querySelector('.details-product-data');   // only the bar has the theme's button: under the price
+    if (!inPage.length && !spot && tries < 19) return false;   // the page may still be building; the bar is the last resort
     css();
     var done = [];
-    btns.forEach(function (b) {   // the theme has one for phone and one for computer: only the one showing
+    if (spot) spot.parentNode.insertBefore(box(unitPrice(p), ask), spot.nextSibling);
+    else (inPage.length ? inPage : btns).forEach(function (b) {   // the theme has one in the page and one in the phone's bar
       var row = b.parentElement;
       if (!row || done.indexOf(row) >= 0) return;
       done.push(row);
