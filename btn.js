@@ -37,12 +37,12 @@
     tAlt: 'Taly', dAlt: 'Deema', taly: 'Split into 4 payments of ', talySub: '0% interest, 100% Shariah-compliant',
     deema: 'Split into 4 payments of ', deemaSub: 'No interest, no hidden fees',
     close: 'Close', addQ: 'Add another piece?', addP: 'Put all your pieces in the cart and split the whole amount at once from the cart page.',
-    yes: 'Yes, add to cart and keep shopping', no: 'No, continue to payment', code: 'The discount code does not apply to paying in 4.'
+    yes: 'Yes, add to cart and keep shopping', no: 'No, continue to payment', code: 'Your discount code is checked on the payment page.'
   } : {
     tAlt: 'تالي', dAlt: 'ديمة', taly: 'قسّمها على 4 دفعات ', talySub: '0% فوائد، 100% مطابقة مع أحكام الشريعة',
     deema: 'قسّطها على 4 دفعات ', deemaSub: 'بدون أرباح أو رسوم مخفية',
     close: 'إغلاق', addQ: 'تبي تضيف قطعة ثانية؟', addP: 'تقدر تحط القطع كلها بالسلة وتقسّم المبلغ كله مرة وحدة من صفحة السلة.',
-    yes: 'نعم، أضيفها للسلة وأكمل التسوق', no: 'لا، أكمل الدفع', code: 'كود الخصم ما يشمل الدفع على 4 دفعات.'
+    yes: 'نعم، أضيفها للسلة وأكمل التسوق', no: 'لا، أكمل الدفع', code: 'كود الخصم نتأكد منه في صفحة الدفع.'
   };
   function money(n) { return EN ? 'KD ' + kwd(n) : kwd(n) + ' د.ك'; }
 
@@ -222,7 +222,8 @@
   function renderCart() {
     getCart().then(function (cart) {
       var list = cart.products || [];
-      var sig = list.map(function (x) { return x.id + ':' + x.quantity + ':' + x.price; }).join('|') + '|' + (cart.coupon ? 'c' : '');
+      var code = cart.coupon ? String(cart.coupon.code || cart.coupon) : '';
+      var sig = list.map(function (x) { return x.id + ':' + x.quantity + ':' + x.price; }).join('|') + '|' + code;
       if (sig === lastSig && document.querySelector('.stlpay')) return;
       lastSig = sig;
       var old = document.querySelector('.stlpay'); if (old) old.parentNode.removeChild(old);
@@ -240,13 +241,12 @@
       if (!(total >= MIN_KWD) || tooMuch(total)) return;
       var anchor = document.querySelector('a[href*="/checkout/"]');
       if (!anchor) return;
-      // coupons are off for installments for now (owner, 20 Dec 2026): none goes to the pay page; a cart with one gets a note
-      var hasCode = !!cart.coupon;
+      // a code from the store's cart goes with the customer; the pay server decides if it counts there (owner, 28 Dec 2026)
       css();
-      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar'); };
+      var go = function (p2) { location.href = PAY_URL + '?items=' + encodeURIComponent(items.join(',')).replace(/%3A/g, ':').replace(/%2C/g, ',') + (code ? '&coupon=' + encodeURIComponent(code) : '') + (p2 ? '&p=' + p2 : '') + '&lang=' + (EN ? 'en' : 'ar'); };
       var row = document.querySelector('.section-cart-products .products-cart') || anchor.parentElement;
-      // the amount shown is the full price: a Zid coupon does not apply to installments
-      row.parentNode.insertBefore(box(total, go, hasCode ? T.code : ''), row.nextSibling);
+      // the amount shown is before the code
+      row.parentNode.insertBefore(box(total, go, code ? T.code : ''), row.nextSibling);
     }).catch(function () {});
   }
 

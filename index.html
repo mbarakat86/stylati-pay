@@ -28,6 +28,12 @@
 
   <section class="card soft" id="cart"><div class="state"><div class="spin"></div></div></section>
 
+  <section class="card" id="cpnBox" hidden>
+    <label for="cpn" style="margin-top:0" data-t="cpn"></label>
+    <div class="cpn"><input id="cpn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><button class="btn light" id="cpnGo" type="button"></button></div>
+    <div class="msg" id="cpnMsg" role="status"></div>
+  </section>
+
   <form class="card" id="form" hidden novalidate>
     <h2 data-t="details"></h2>
     <div class="saved" id="saved" hidden><span data-t="saved"></span><button type="button" id="forget" data-t="forget"></button></div>
@@ -78,7 +84,7 @@
     var a = p.split(':'); return { id: (a[0] || '').trim(), qty: Number(a[1] || 1) };
   }).filter(function (x) { return x.id; });
   var quote = null;
-  // Coupons are off for installments for now (owner, 20 Dec 2026): none is read from the link or sent to the server.
+  var couponCode = (new URLSearchParams(location.search).get('coupon') || '').trim().slice(0, 40);   // the code tried last, or the one from the store's cart; the server decides (owner, 28 Dec 2026)
   var provider = new URLSearchParams(location.search).get('p') === 'taly' ? 'taly' : 'tap';   // Taly button → Taly's own page
 
   // Arabic and English (owner, 21 Dec 2026): the store button sends ?lang=, the customer can switch here.
@@ -93,6 +99,7 @@
       order: 'طلبك', qty: 'الكمية ', pre: 'طلب مسبق', subtotal: 'المجموع', delivery: 'التوصيل', free: 'مجاني', total: 'الإجمالي',
       shipFree: 'توصيل (مجاني)', shipFee: 'توصيل (2 د.ك)', sandbox: 'بيئة تجريبية', plan: '4 دفعات × ', empty: 'السلة فارغة',
       back: 'ارجع للمتجر', noConn: 'تعذر الاتصال، حدّث الصفحة.', opening: 'جاري فتح صفحة الدفع…', retry: 'تعذر الاتصال، حاول مرة ثانية.',
+      cpn: 'كود الخصم (اختياري)', apply: 'تطبيق', remove: 'إزالة', applied: 'تم تطبيق الخصم ✓', disc: 'خصم', cpnFirst: 'كتبت كود خصم وما طبّقته. اضغط «تطبيق» أو امسح الكود، وبعدها كمّل الدفع.',
       taly: { title: 'قسّمها على 4 دفعات', sub: 'قسّم طلبك على 4 دفعات مع تالي', pay: 'ادفع مع تالي', safe: 'دفع آمن مع تالي',
         note: 'ستنتقل لصفحة تالي الآمنة لإكمال الدفع، ثم ترجع هنا لتأكيد طلبك.' },
       tap: { title: 'قسّطها على 4 دفعات', sub: 'قسّط طلبك على 4 دفعات مع ديمة', pay: 'ادفع مع ديمة', safe: 'دفع آمن مع ديمة',
@@ -107,6 +114,7 @@
       order: 'Your order', qty: 'Qty ', pre: 'Pre-order', subtotal: 'Subtotal', delivery: 'Delivery', free: 'Free', total: 'Total',
       shipFree: 'Delivery (free)', shipFee: 'Delivery (KD 2)', sandbox: 'Test mode', plan: '4 payments × ', empty: 'Your cart is empty',
       back: 'Back to the store', noConn: 'Could not connect, please refresh the page.', opening: 'Opening the payment page…', retry: 'Could not connect, please try again.',
+      cpn: 'Discount code (optional)', apply: 'Apply', remove: 'Remove', applied: 'Discount applied ✓', disc: 'Discount', cpnFirst: 'You typed a discount code but did not apply it. Press “Apply” or clear the code, then continue to payment.',
       taly: { title: 'Split into 4 payments', sub: 'Split your order into 4 payments with Taly', pay: 'Pay with Taly', safe: 'Secure payment with Taly',
         note: 'You will go to Taly\'s secure page to pay, then come back here to confirm your order.' },
       tap: { title: 'Split into 4 payments', sub: 'Split your order into 4 payments with Deema', pay: 'Pay with Deema', safe: 'Secure payment with Deema',
@@ -158,6 +166,7 @@
         '<div class="n">' + bnpl.esc(l.name) + '<br><span class="sub">' + T.qty + l.qty + '</span>' + (l.pre ? ' <span class="pre">' + T.pre + '</span>' : '') + '</div><div class="p">' + bnpl.kwd(l.total) + '</div></div>';
     }).join('') +
       '<div class="row"><span>' + T.subtotal + '</span><span>' + bnpl.kwd(q.subtotal) + '</span></div>' +
+      (q.coupon ? '<div class="row free"><span>' + T.disc + ' (' + bnpl.esc(q.coupon.code) + ')</span><span>−' + bnpl.kwd(q.coupon.discount) + '</span></div>' : '') +
       '<div class="row"><span>' + T.delivery + '</span><span>' + (q.freeShip && ship() === 'delivery' ? '<span class="free">' + T.free + '</span>' : bnpl.kwd(q.shipFee)) + '</span></div>' +
       '<div class="row total"><span>' + T.total + '</span><span>' + bnpl.kwd(q.amount) + '</span></div>' +
       (q.why ? '<div class="msg warn">' + bnpl.esc(q.why) + '</div>' : '') +
@@ -174,12 +183,22 @@
     if (!items.length) { stopped(T.empty); return; }
     $('pay').disabled = true;
     var mine = ++asked;   // a language switch can ask again before the first answer: only the last answer is shown
-    bnpl.post({ action: 'quote', items: items, shipping: ship(), lang: bnpl.lang }).then(function (q) {
+    bnpl.post({ action: 'quote', items: items, shipping: ship(), coupon: couponCode, lang: bnpl.lang }).then(function (q) {
       if (mine !== asked) return;
       if (!q.ok) { stopped(q.error); $('form').hidden = true; $('plan').hidden = true; return; }
-      quote = q; renderCart(q); $('form').hidden = false;
+      quote = q; renderCart(q); $('form').hidden = false; $('cpnBox').hidden = false;
+      $('cpn').value = couponCode; $('cpn').readOnly = !!q.coupon;
+      $('cpnGo').textContent = q.coupon ? T.remove : T.apply;
+      $('cpnMsg').textContent = q.coupon ? T.applied : q.couponWhy || ''; $('cpnMsg').className = 'msg ' + (q.coupon ? 'ok' : 'warn');
     }).catch(function () { if (mine === asked) $('cart').innerHTML = '<div class="state"><div class="big">' + T.noConn + '</div></div>'; });
   }
+
+  // apply / remove the code: the server checks it and prices again
+  $('cpnGo').addEventListener('click', function () {
+    couponCode = quote && quote.coupon ? '' : $('cpn').value.trim();
+    msg(''); load();
+  });
+  $('cpn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!quote || !quote.coupon) $('cpnGo').click(); } });
 
   Array.prototype.forEach.call(document.querySelectorAll('input[name=ship]'), function (r) {
     r.addEventListener('change', function () { $('addr').hidden = ship() === 'pickup'; load(); });
@@ -188,9 +207,10 @@
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!quote || quote.why) return;
+    if ($('cpn').value.trim() && $('cpn').value.trim() !== couponCode) { msg(T.cpnFirst, 'warn'); return; }   // typed but not applied: never charge the full price silently
     var c = {}; ['first', 'last', 'phone', 'email', 'area', 'block', 'street', 'house', 'notes'].forEach(function (k) { c[k] = $(k).value; });
     $('pay').disabled = true; $('pay').setAttribute('data-busy', '1'); $('pay').textContent = T.opening; msg('');
-    bnpl.post({ action: 'start', items: items, shipping: ship(), customer: c, provider: provider, coupon: '', lang: bnpl.lang }).then(function (r) {
+    bnpl.post({ action: 'start', items: items, shipping: ship(), customer: c, provider: provider, coupon: quote.coupon ? quote.coupon.code : '', lang: bnpl.lang }).then(function (r) {
       if (!r.ok) throw new Error(r.error);
       try {
         sessionStorage.setItem('bnpl_ref', r.ref);
