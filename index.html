@@ -99,7 +99,7 @@
       order: 'طلبك', qty: 'الكمية ', pre: 'طلب مسبق', subtotal: 'المجموع', delivery: 'التوصيل', free: 'مجاني', total: 'الإجمالي',
       shipFree: 'توصيل (مجاني)', shipFee: 'توصيل (2 د.ك)', sandbox: 'بيئة تجريبية', plan: '4 دفعات × ', empty: 'السلة فارغة',
       back: 'ارجع للمتجر', noConn: 'تعذر الاتصال، حدّث الصفحة.', opening: 'جاري فتح صفحة الدفع…', retry: 'تعذر الاتصال، حاول مرة ثانية.',
-      cpn: 'كود الخصم (اختياري)', apply: 'تطبيق', remove: 'إزالة', applied: 'تم تطبيق الخصم ✓', disc: 'خصم', cpnFirst: 'كتبت كود خصم وما طبّقته. اضغط «تطبيق» أو امسح الكود، وبعدها كمّل الدفع.',
+      cpn: 'كود الخصم (اختياري)', apply: 'تطبيق', remove: 'إزالة', wait: 'لحظة…', applied: 'تم تطبيق الخصم ✓', disc: 'خصم', cpnFirst: 'كتبت كود خصم وما طبّقته. اضغط «تطبيق» أو امسح الكود، وبعدها كمّل الدفع.',
       taly: { title: 'قسّمها على 4 دفعات', sub: 'قسّم طلبك على 4 دفعات مع تالي', pay: 'ادفع مع تالي', safe: 'دفع آمن مع تالي',
         note: 'ستنتقل لصفحة تالي الآمنة لإكمال الدفع، ثم ترجع هنا لتأكيد طلبك.' },
       tap: { title: 'قسّطها على 4 دفعات', sub: 'قسّط طلبك على 4 دفعات مع ديمة', pay: 'ادفع مع ديمة', safe: 'دفع آمن مع ديمة',
@@ -114,7 +114,7 @@
       order: 'Your order', qty: 'Qty ', pre: 'Pre-order', subtotal: 'Subtotal', delivery: 'Delivery', free: 'Free', total: 'Total',
       shipFree: 'Delivery (free)', shipFee: 'Delivery (KD 2)', sandbox: 'Test mode', plan: '4 payments × ', empty: 'Your cart is empty',
       back: 'Back to the store', noConn: 'Could not connect, please refresh the page.', opening: 'Opening the payment page…', retry: 'Could not connect, please try again.',
-      cpn: 'Discount code (optional)', apply: 'Apply', remove: 'Remove', applied: 'Discount applied ✓', disc: 'Discount', cpnFirst: 'You typed a discount code but did not apply it. Press “Apply” or clear the code, then continue to payment.',
+      cpn: 'Discount code (optional)', apply: 'Apply', remove: 'Remove', wait: 'One moment…', applied: 'Discount applied ✓', disc: 'Discount', cpnFirst: 'You typed a discount code but did not apply it. Press “Apply” or clear the code, then continue to payment.',
       taly: { title: 'Split into 4 payments', sub: 'Split your order into 4 payments with Taly', pay: 'Pay with Taly', safe: 'Secure payment with Taly',
         note: 'You will go to Taly\'s secure page to pay, then come back here to confirm your order.' },
       tap: { title: 'Split into 4 payments', sub: 'Split your order into 4 payments with Deema', pay: 'Pay with Deema', safe: 'Secure payment with Deema',
@@ -185,18 +185,20 @@
     var mine = ++asked;   // a language switch can ask again before the first answer: only the last answer is shown
     bnpl.post({ action: 'quote', items: items, shipping: ship(), coupon: couponCode, lang: bnpl.lang }).then(function (q) {
       if (mine !== asked) return;
+      $('cpnGo').disabled = false;
       if (!q.ok) { stopped(q.error); $('form').hidden = true; $('plan').hidden = true; return; }
       quote = q; renderCart(q); $('form').hidden = false; $('cpnBox').hidden = false;
       $('cpn').value = couponCode; $('cpn').readOnly = !!q.coupon;
       $('cpnGo').textContent = q.coupon ? T.remove : T.apply;
       $('cpnMsg').textContent = q.coupon ? T.applied : q.couponWhy || ''; $('cpnMsg').className = 'msg ' + (q.coupon ? 'ok' : 'warn');
-    }).catch(function () { if (mine === asked) $('cart').innerHTML = '<div class="state"><div class="big">' + T.noConn + '</div></div>'; });
+    }).catch(function () { if (mine !== asked) return; quote = null; $('cpn').readOnly = false; $('cpnGo').disabled = false; $('cpnGo').textContent = T.apply; $('cart').innerHTML = '<div class="state"><div class="big">' + T.noConn + '</div></div>'; });
   }
 
   // apply / remove the code: the server checks it and prices again
   $('cpnGo').addEventListener('click', function () {
     couponCode = quote && quote.coupon ? '' : $('cpn').value.trim();
-    msg(''); load();
+    msg(''); $('cpnMsg').textContent = ''; $('cpnGo').disabled = true; $('cpnGo').textContent = T.wait;   // the server takes about 3 seconds
+    load();
   });
   $('cpn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!quote || !quote.coupon) $('cpnGo').click(); } });
 
